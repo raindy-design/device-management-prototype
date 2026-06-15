@@ -1,0 +1,2631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设备巡检计划</title>
+<style>
+  :root {
+    --bg: #eef2f6;
+    --surface: #ffffff;
+    --surface-soft: #f8fbff;
+    --line: #e1e6ee;
+    --line-soft: #f0f3f7;
+    --text: #303133;
+    --muted: #909399;
+    --primary: #2f54eb;
+    --primary-deep: #1d39c4;
+    --primary-soft: #eef3ff;
+    --navy: #1f3b71;
+    --danger: #f04438;
+    --danger-soft: #fff1f0;
+    --warn: #f79009;
+    --warn-soft: #fff7e8;
+    --success: #12b76a;
+    --success-soft: #ecfdf3;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --radius-lg: 4px;
+    --radius-md: 4px;
+    --radius-sm: 2px;
+    --sidebar-width: 200px;
+    --topbar-height: 58px;
+    --device-picker-cols: 68px repeat(4, minmax(0, 1fr));
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    font-size: 14px;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  .app-shell {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .system-topbar {
+    height: var(--topbar-height);
+    background: #1f3b71;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px 0 16px;
+    box-shadow: 0 1px 6px rgba(10, 37, 84, 0.18);
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 255px;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    background: #fff;
+    color: #1f3b71;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 32px;
+    text-align: center;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  .brand-name {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  .top-nav {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    height: 100%;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .top-nav-item {
+    min-width: 100px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 13px;
+    font-weight: 500;
+    background: transparent;
+  }
+
+  .top-nav-item.active {
+    background: #2f54eb;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 220px;
+    justify-content: flex-end;
+    font-size: 12px;
+  }
+
+  .action-dot {
+    position: relative;
+    width: 18px;
+    height: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+  }
+
+  .action-dot.notice::after {
+    content: "17";
+    position: absolute;
+    right: -10px;
+    top: -8px;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: #ff4d4f;
+    color: #fff;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    padding: 0 4px;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #dde9ff, #f7fbff);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
+    height: calc(100vh - var(--topbar-height));
+    overflow: hidden;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: var(--topbar-height);
+    bottom: 0;
+    width: var(--sidebar-width);
+    background: #f7fbfe;
+    border-right: 1px solid var(--line);
+    padding: 10px 0 24px;
+    overflow: auto;
+    z-index: 5;
+  }
+
+  .menu-section {
+    margin-bottom: 6px;
+  }
+
+  .menu-item,
+  .submenu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 14px 0 16px;
+    color: #606266;
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .menu-item-left,
+  .submenu-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .menu-icon {
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    color: #606266;
+    flex: none;
+  }
+
+  .menu-icon::before {
+    content: "⌂";
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .menu-arrow {
+    color: #a4afbe;
+    font-size: 12px;
+  }
+
+  .submenu {
+    margin-top: -4px;
+    padding-bottom: 6px;
+  }
+
+  .submenu-item {
+    min-height: 40px;
+    padding-left: 32px;
+    position: relative;
+  }
+
+  .submenu-item.active {
+    color: var(--primary);
+    background: #edf3ff;
+  }
+
+  .submenu-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--primary);
+  }
+
+  .submenu-item:not(.submenu-child) .submenu-item-left::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    border: 1px solid #606266;
+    background:
+      linear-gradient(#606266, #606266) 2px 3px / 6px 1px no-repeat,
+      linear-gradient(#606266, #606266) 2px 6px / 6px 1px no-repeat;
+    flex: none;
+    opacity: 0.9;
+  }
+
+  .submenu-child {
+    padding-left: 50px;
+    font-size: 12px;
+    color: #6b7280;
+  }
+
+  .submenu-child.active {
+    color: var(--primary);
+    background: #f5f8ff;
+  }
+
+  .main {
+    grid-column: 2;
+    padding: 14px 16px 24px;
+    min-width: 1180px;
+    height: calc(100vh - var(--topbar-height));
+    overflow: auto;
+  }
+
+  .page-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    min-height: calc(100vh - var(--topbar-height) - 28px);
+    padding: 0;
+  }
+
+  .filter-panel {
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #fff;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .filter-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .filter-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .filter-label {
+    color: #606266;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .field-control,
+  .field-control-sm {
+    height: 32px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    background: #fff;
+    color: #606266;
+    outline: none;
+    padding: 0 12px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .field-control {
+    width: 220px;
+  }
+
+  .field-control-sm {
+    width: 160px;
+  }
+
+  .date-range-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .date-sep {
+    color: #606266;
+    font-size: 13px;
+  }
+
+  .field-control:focus,
+  .field-control-sm:focus,
+  textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.08);
+  }
+
+  .btn {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: #2f54eb;
+    color: #fff;
+    border-color: #2f54eb;
+  }
+
+  .btn-primary:hover {
+    background: #3d63f5;
+    border-color: #3d63f5;
+  }
+
+  .table-toolbar .btn {
+    height: 30px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .btn-default {
+    background: #fff;
+    color: #606266;
+    border-color: #dcdfe6;
+  }
+
+  .btn.btn-default {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .btn-default:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+
+  .btn-text-danger {
+    background: transparent;
+    color: var(--danger);
+    border-color: transparent;
+    padding: 0;
+    height: auto;
+  }
+
+  .table-panel {
+    margin-top: 14px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px 0;
+  }
+
+  .table-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .table-wrap {
+    border-top: 1px solid var(--line);
+    overflow: hidden;
+    margin-top: 14px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  thead th {
+    background: #fafafa;
+    color: #606266;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    height: 42px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  tbody td {
+    height: 50px;
+    padding: 0 12px;
+    text-align: center;
+    color: #303133;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+    word-break: break-word;
+    vertical-align: middle;
+  }
+
+  tbody tr:hover td {
+    background: #fbfdff;
+  }
+
+  .plan-name {
+    text-align: center;
+  }
+
+  .plan-title {
+    font-weight: 400;
+    color: #303133;
+    margin-bottom: 0;
+    line-height: 20px;
+    text-align: center;
+  }
+
+  .plan-sub {
+    font-size: 12px;
+    color: #909399;
+    display: none;
+  }
+
+  .priority-pill,
+  .type-pill,
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 54px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 2px;
+    font-size: 10px;
+    border: 1px solid transparent;
+  }
+
+  .type-pill {
+    background: #f4f4f5;
+    color: #606266;
+    border-color: #e4e7ed;
+  }
+
+  .priority-pill {
+    min-width: 52px;
+    height: 22px;
+    margin-left: 8px;
+    background: #f4f4f5;
+    color: #909399;
+    border-color: #e4e7ed;
+  }
+
+  .priority-pill.high {
+    background: #fff7e8;
+    color: #b86e00;
+    border-color: #ffd591;
+  }
+
+  .priority-pill.urgent {
+    background: #fff1f0;
+    color: #cf1322;
+    border-color: #ffa39e;
+  }
+
+  .status-pill.overdue {
+    background: var(--danger-soft);
+    color: #cf1322;
+    border-color: #ffccc7;
+  }
+
+  .status-pill.urgent {
+    background: var(--warn-soft);
+    color: #ad6800;
+    border-color: #ffd591;
+  }
+
+  .status-pill.within30 {
+    background: #fff7e8;
+    color: #ad6800;
+    border-color: #ffd591;
+  }
+
+  .status-pill.pending {
+    background: #f5f7fa;
+    color: #5f6f84;
+    border-color: #d9e1eb;
+  }
+
+  .status-pill.done {
+    background: var(--success-soft);
+    color: #027a48;
+    border-color: #abefc6;
+  }
+
+  .table-link {
+    color: var(--primary);
+    text-decoration: none;
+    margin: 0;
+    font-weight: 500;
+    font-size: 13px;
+  }
+
+  .action-links {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .action-separator {
+    color: #dcdfe6;
+    font-size: 12px;
+  }
+
+  .ellipsis-cell {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    cursor: default;
+  }
+
+  .hover-tooltip {
+    position: fixed;
+    z-index: 1001;
+    max-width: 360px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: rgba(33, 37, 41, 0.94);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.6;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    pointer-events: none;
+    display: none;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .table-link.danger {
+    color: var(--danger);
+  }
+
+  .empty-state {
+    padding: 72px 20px;
+    text-align: center;
+    color: #8e9aae;
+    display: none;
+  }
+
+  .empty-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 14px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #eef4ff, #f8fbff);
+    border: 1px solid #dbe7fb;
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    color: #606266;
+    font-size: 13px;
+    border-top: 1px solid var(--line);
+  }
+
+  .pagination-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .pagination-pages,
+  .pagination-jump {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .page-size {
+    width: 92px;
+    height: 28px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    color: #4b5a70;
+    background: #fff;
+  }
+
+  .pager-btn,
+  .pager-num {
+    min-width: 30px;
+    height: 28px;
+    border: 1px solid #dcdfe6;
+    background: #fff;
+    color: #4b5a70;
+    border-radius: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pager-btn:disabled {
+    color: #b6bfcb;
+    background: #f7f8fa;
+  }
+
+  .pager-num.active {
+    background: #2f54eb;
+    border-color: #2f54eb;
+    color: #fff;
+  }
+
+  .page-jump {
+    width: 52px;
+    height: 28px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    text-align: center;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal {
+    width: 860px;
+    max-width: calc(100vw - 40px);
+    max-height: calc(100vh - 48px);
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(13, 42, 84, 0.24);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-header {
+    height: 52px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #e7edf5;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .modal-close {
+    border: none;
+    background: transparent;
+    color: #7d8aa0;
+    font-size: 24px;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  .modal-body {
+    padding: 14px 28px 20px;
+    overflow: auto;
+  }
+
+  .modal-footer {
+    padding: 14px 16px;
+    border-top: 1px solid #e7edf5;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .form-grid {
+    display: grid;
+    gap: 16px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .form-group {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 10px;
+    align-items: start;
+  }
+
+  .form-group label {
+    padding-top: 6px;
+    font-size: 14px;
+    color: #334155;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .required {
+    color: #ff4d4f;
+    margin-right: 4px;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #d8e0ea;
+    border-radius: 4px;
+    padding: 0 12px;
+    color: var(--text);
+    outline: none;
+  }
+
+  .form-group input,
+  .form-group select {
+    height: 32px;
+  }
+
+  .form-group textarea {
+    min-height: 88px;
+    resize: vertical;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .inline-fields {
+    display: flex;
+    gap: 8px;
+  }
+
+  .inline-fields input {
+    width: 90px;
+  }
+
+  .form-row-full {
+    grid-template-columns: 1fr;
+  }
+
+  .form-group-wide {
+    grid-template-columns: 92px 1fr;
+  }
+
+  .cycle-editor {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 32px;
+  }
+
+  .cycle-editor > span {
+    color: #606266;
+    font-size: 13px;
+  }
+
+  .cycle-editor input[type="number"],
+  .cycle-editor select,
+  .cycle-editor input[type="text"] {
+    width: auto;
+    min-width: 90px;
+    height: 32px;
+  }
+
+  .cycle-rule-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .form-help {
+    margin-top: 8px;
+    color: #909399;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .picker-trigger {
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    background: #fff;
+    padding: 10px 12px;
+  }
+
+  .picker-trigger-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .picker-summary {
+    min-height: 22px;
+    color: #606266;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .picker-placeholder {
+    color: #b0b8c4;
+  }
+
+  .picker-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .picker-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 2px;
+    background: #f4f4f5;
+    border: 1px solid #e4e7ed;
+    color: #606266;
+    font-size: 12px;
+  }
+
+  .picker-list {
+    height: 376px;
+    border: 1px solid #e4e7ed;
+    border-radius: 4px;
+    overflow: auto;
+    background: #fff;
+  }
+
+  .picker-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .picker-list-head,
+  .picker-list-row {
+    display: grid;
+    grid-template-columns: var(--device-picker-cols);
+    align-items: center;
+  }
+
+  .picker-list-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 40px;
+    background: #fff;
+    color: #606266;
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 1px solid #e4e7ed;
+  }
+
+  .picker-list-row {
+    min-height: 48px;
+    color: #303133;
+    font-size: 13px;
+    background: #fff;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .picker-list-row:last-child {
+    border-bottom: none;
+  }
+
+  .picker-list-row:hover {
+    background: #fafcff;
+  }
+
+  .picker-list-head > span,
+  .picker-list-row > span,
+  .picker-list-row > label {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+    height: 100%;
+    padding: 0 18px;
+    text-align: left;
+    box-sizing: border-box;
+  }
+
+  .picker-check {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    padding: 0 0 0 18px !important;
+  }
+
+  .picker-check input {
+    margin: 0;
+  }
+
+  .picker-check input {
+    width: 14px;
+    height: 14px;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    padding-left: 10px;
+    border-left: 3px solid #2f54eb;
+    margin: 6px 0 14px;
+  }
+
+  .item-editor {
+    border: 1px solid #dbe4ef;
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .item-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid #edf2f7;
+    background: #fafcff;
+  }
+
+  .item-toolbar-tip {
+    color: #6f8096;
+    font-size: 13px;
+  }
+
+  .item-table table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .item-table th {
+    height: 40px;
+    background: #fafafa;
+    border-bottom: 1px solid #e8eef6;
+    color: #606266;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .item-table td {
+    padding: 6px;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .item-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .item-table input {
+    width: 100%;
+    height: 32px;
+    border: 1px solid #d8e0ea;
+    border-radius: 4px;
+    outline: none;
+    padding: 0 10px;
+    background: #fff;
+  }
+
+  .item-table .mini-btn {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 4px;
+    border: 1px solid #dcdfe6;
+    background: #fff;
+    color: #606266;
+    cursor: pointer;
+  }
+
+  .item-table .mini-btn.danger {
+    color: #f04438;
+    border-color: #ffd6d6;
+    background: #fff7f7;
+  }
+
+  .sort-cell {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+  }
+
+  .sort-index-box {
+    min-width: 62px;
+    height: 40px;
+    border: 1px solid #d7dce5;
+    border-right: none;
+    border-radius: 6px 0 0 6px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #303133;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .sort-actions {
+    width: 30px;
+    height: 40px;
+    border: 1px solid #d7dce5;
+    border-radius: 0 6px 6px 0;
+    background: #f8fbff;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .sort-arrow {
+    border: none;
+    border-left: 1px solid #d7dce5;
+    background: #f8fbff;
+    color: #7f8ca3;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-size: 12px;
+    position: relative;
+  }
+
+  .sort-arrow + .sort-arrow {
+    border-top: 1px solid #d7dce5;
+  }
+
+  .sort-arrow::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    display: block;
+  }
+
+  .sort-arrow.up::before {
+    transform: rotate(225deg);
+    margin-top: 3px;
+  }
+
+  .sort-arrow.down::before {
+    transform: rotate(45deg);
+    margin-bottom: 3px;
+  }
+
+  .sort-arrow:disabled {
+    color: #c3ccda;
+    cursor: not-allowed;
+    background: #fbfcfe;
+  }
+
+  .empty-row {
+    text-align: center;
+    color: #8a98ac;
+    padding: 24px 0 !important;
+  }
+
+  .scheme-selector {
+    border: 1px solid #dbe4ef;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .scheme-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-bottom: 1px solid #edf2f7;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .scheme-item:last-child {
+    border-bottom: none;
+  }
+
+  .scheme-item:hover {
+    background: #f8fbff;
+  }
+
+  .scheme-item.selected {
+    background: #eef5ff;
+  }
+
+  .scheme-info {
+    flex: 1;
+  }
+
+  .scheme-name {
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .scheme-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: #6f8096;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid #dce5ef;
+    background: #f7faff;
+    color: #5b6b80;
+    font-size: 12px;
+    margin-right: 6px;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 18px;
+  }
+
+  .detail-item {
+    padding: 14px;
+    border: 1px solid #e8eef6;
+    border-radius: 8px;
+    background: #fbfdff;
+  }
+
+  .detail-item.full-span {
+    grid-column: 1 / -1;
+  }
+
+  .detail-label {
+    font-size: 12px;
+    color: #7d8ba0;
+    margin-bottom: 8px;
+  }
+
+  .detail-item-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .detail-item-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: #eef5ff;
+    color: #2f54eb;
+    font-size: 13px;
+  }
+
+  .detail-value {
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .breadcrumb {
+    color: #909399;
+    font-size: 13px;
+    line-height: 1;
+    margin: 0 0 12px 2px;
+  }
+
+  .breadcrumb span {
+    color: #c0c4cc;
+    margin: 0 6px;
+  }
+
+  .status-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .status-tab {
+    min-width: 92px;
+    height: 32px;
+    padding: 0 16px;
+    border: 1px solid #dcdfe6;
+    background: #fff;
+    color: #606266;
+    cursor: pointer;
+    font-size: 13px;
+    margin-left: -1px;
+  }
+
+  .status-tab:first-child {
+    margin-left: 0;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .status-tab:last-child {
+    border-radius: 0 4px 4px 0;
+  }
+
+  .status-tab.active {
+    background: #2f54eb;
+    border-color: #2f54eb;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
+
+  .table-summary {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 16px 20px 14px;
+    color: #606266;
+    font-size: 13px;
+  }
+
+  .summary-text strong {
+    color: #2f54eb;
+    font-size: 28px;
+    line-height: 1;
+    font-weight: 600;
+    vertical-align: -3px;
+    margin-right: 4px;
+  }
+
+  .summary-divider {
+    width: 1px;
+    height: 16px;
+    background: #e4e7ed;
+  }
+
+  @media (max-width: 1400px) {
+    .main {
+      min-width: auto;
+      overflow: auto;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="system-topbar">
+    <div class="brand-wrap">
+      <div class="brand-mark">U</div>
+      <div class="brand-name">联投赛湾磷管平台</div>
+    </div>
+    <nav class="top-nav">
+      <div class="top-nav-item">工作台</div>
+      <div class="top-nav-item">迈灵大模型</div>
+      <div class="top-nav-item">安全管理</div>
+      <div class="top-nav-item">生产管理</div>
+      <div class="top-nav-item active">设备管理</div>
+      <div class="top-nav-item">胶带管理</div>
+      <div class="top-nav-item">矿山管理</div>
+      <div class="top-nav-item">系统管理</div>
+    </nav>
+    <div class="topbar-actions">
+      <span class="action-dot"></span>
+      <span class="action-dot"></span>
+      <span class="action-dot notice"></span>
+      <span class="avatar"></span>
+      <span>管理员</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="menu-item" href="./设备类型管理.html">
+        <div class="menu-item-left">
+          <span class="menu-icon"></span>
+          <span>设备管理</span>
+        </div>
+        <span class="menu-arrow">⌄</span>
+      </a>
+      <a class="submenu-item" id="menu-type" href="./设备类型管理.html">
+        <div class="submenu-item-left"><span>设备类型管理</span></div>
+      </a>
+      <a class="submenu-item" id="menu-ledger-parent" href="./设备档案.html?ledger=jd">
+        <div class="submenu-item-left"><span>设备台账</span></div>
+        <span class="menu-arrow">⌄</span>
+      </a>
+      <a class="submenu-item submenu-child" id="menu-jd-ledger" href="./设备档案.html?ledger=jd">
+        <div class="submenu-item-left"><span>机电设备台账</span></div>
+      </a>
+      <a class="submenu-item submenu-child" id="menu-ts-ledger" href="./设备档案.html?ledger=ts">
+        <div class="submenu-item-left"><span>特种设备台账</span></div>
+      </a>
+      <a class="submenu-item submenu-child" id="menu-dq-ledger" href="./设备档案.html?ledger=dq">
+        <div class="submenu-item-left"><span>电气设备台账</span></div>
+      </a>
+      <a class="submenu-item" id="menu-spot-parent" href="./设备检查方案.html?scheme=spot">
+        <div class="submenu-item-left"><span>设备点检</span></div>
+        <span class="menu-arrow">⌄</span>
+      </a>
+      <a class="submenu-item submenu-child" id="menu-spot-scheme" href="./设备检查方案.html?scheme=spot">
+        <div class="submenu-item-left"><span>设备点检方案</span></div>
+      </a>
+      <a class="submenu-item submenu-child" id="menu-spot-record" href="./设备检查记录.html?record=spot">
+        <div class="submenu-item-left"><span>设备点检记录</span></div>
+      </a>
+      <a class="submenu-item active" id="menu-patrol-parent" href="./设备检查计划.html">
+        <div class="submenu-item-left"><span>设备巡检</span></div>
+        <span class="menu-arrow">⌄</span>
+      </a>
+      <a class="submenu-item submenu-child" id="menu-patrol-scheme" href="./设备检查方案.html?scheme=patrol">
+        <div class="submenu-item-left"><span>设备巡检方案</span></div>
+      </a>
+      <a class="submenu-item submenu-child" id="menu-patrol-record" href="./设备检查记录.html?record=patrol">
+        <div class="submenu-item-left"><span>设备巡检记录</span></div>
+      </a>
+      <a class="submenu-item" id="menu-maintain-parent" href="./设备检查方案.html?scheme=maintain">
+        <div class="submenu-item-left"><span>设备保养</span></div>
+        <span class="menu-arrow">⌄</span>
+      </a>
+      <a class="submenu-item submenu-child" id="menu-maintain-scheme" href="./设备检查方案.html?scheme=maintain">
+        <div class="submenu-item-left"><span>设备保养方案</span></div>
+      </a>
+      <a class="submenu-item submenu-child" id="menu-maintain-record" href="./设备检查记录.html?record=maintain">
+        <div class="submenu-item-left"><span>设备保养记录</span></div>
+      </a>
+      <a class="submenu-item" id="menu-repair" href="./设备维修记录.html">
+        <div class="submenu-item-left"><span>设备维修记录</span></div>
+      </a>
+      <a class="submenu-item" id="menu-scrap" href="./设备功能占位.html?page=设备报废记录">
+        <div class="submenu-item-left"><span>设备报废记录</span></div>
+      </a>
+    </aside>
+
+    <main class="main">
+      <section class="page-card">
+        <div class="breadcrumb">设备管理 <span>›</span> 设备巡检 <span>›</span> 设备巡检计划</div>
+        <div class="filter-panel">
+          <div class="panel-title">查询条件</div>
+          <div class="filter-row">
+            <div class="filter-field">
+              <span class="filter-label">计划名称</span>
+              <input class="field-control" type="text" id="searchInput" placeholder="请输入计划名称 / 关联设备">
+            </div>
+            <div class="filter-field">
+              <span class="filter-label">计划类型</span>
+              <select class="field-control-sm" id="filterType">
+                <option value="all">请选择计划类型</option>
+                <option value="日常巡检">日常巡检</option>
+                <option value="日常点检">日常点检</option>
+                <option value="定期检修">定期检修</option>
+                <option value="专项检查">专项检查</option>
+                <option value="年检">年检</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <span class="filter-label">状态</span>
+              <select class="field-control-sm" id="filterStatus">
+                <option value="all">全部状态</option>
+                <option value="within7">7天内到期</option>
+                <option value="within30">30天内到期</option>
+                <option value="overdue">已逾期</option>
+                <option value="done">已完成</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <span class="filter-label">计划检查时间</span>
+              <div class="date-range-field">
+                <input class="field-control-sm" type="date" id="filterStartDate">
+                <span class="date-sep">至</span>
+                <input class="field-control-sm" type="date" id="filterEndDate">
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button class="btn btn-primary" onclick="renderTable()">查询</button>
+              <button class="btn btn-default" onclick="resetFilters()">重置</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-panel">
+          <div class="table-toolbar">
+            <div class="status-tabs">
+              <button class="status-tab active" data-status="all" onclick="setStatusFilter('all')">全部 <span class="status-tab-count" id="count-all">0</span></button>
+              <button class="status-tab" data-status="within7" onclick="setStatusFilter('within7')">7天内到期 <span class="status-tab-count" id="count-within7">0</span></button>
+              <button class="status-tab" data-status="within30" onclick="setStatusFilter('within30')">30天内到期 <span class="status-tab-count" id="count-within30">0</span></button>
+              <button class="status-tab" data-status="overdue" onclick="setStatusFilter('overdue')">已逾期 <span class="status-tab-count" id="count-overdue">0</span></button>
+              <button class="status-tab" data-status="done" onclick="setStatusFilter('done')">已完成 <span class="status-tab-count" id="count-done">0</span></button>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button class="btn btn-default" id="exportBtn" style="display:none;" onclick="exportSelectedPlans()">导出</button>
+              <button class="btn btn-primary" onclick="openAddModal()">新增计划</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="tableWrap">
+            <table id="planTable">
+              <thead>
+                <tr>
+                  <th style="width: 4%;"><input type="checkbox" id="tableCheckAll" onchange="toggleCurrentPageSelection(this)"></th>
+                  <th style="width: 9%;">状态</th>
+                  <th style="width: 16%;">计划名称</th>
+                  <th style="width: 15%;">检查项</th>
+                  <th style="width: 12%;">关联设备</th>
+                  <th style="width: 10%;">计划类型</th>
+                  <th style="width: 12%;">下次检查时间</th>
+                  <th style="width: 10%;">检查责任人</th>
+                  <th style="width: 12%;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState">
+              <div class="empty-icon"></div>
+              <div>暂无设备巡检计划</div>
+              <div style="margin-top: 6px; font-size: 12px;">可以调整筛选条件，或点击“新增计划”创建。</div>
+            </div>
+          </div>
+
+          <div class="pagination">
+            <span id="pageInfo">共 0 条</span>
+            <div class="pagination-right">
+              <select class="page-size">
+                <option>10条/页</option>
+              </select>
+              <div class="pagination-pages">
+                <button class="pager-btn" id="prevBtn" onclick="prevPage()">‹</button>
+                <span class="pager-num active" id="currentPageBtn">1</span>
+                <button class="pager-btn" id="nextBtn" onclick="nextPage()">›</button>
+              </div>
+              <div class="pagination-jump">
+                <span>前往</span>
+                <input class="page-jump" id="pageJump" value="1">
+                <span>页</span>
+                <button class="btn btn-default" style="height: 30px; padding: 0 12px;" onclick="jumpToPage()">确定</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="planModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">新增巡检计划</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="section-title">基本信息</div>
+      <div class="form-grid">
+        <div class="form-row">
+          <div class="form-group">
+            <label><span class="required">*</span>计划名称</label>
+            <input type="text" id="fName" placeholder="请输入计划名称">
+          </div>
+          <div class="form-group">
+            <label><span class="required">*</span>计划类型</label>
+            <select id="fType">
+              <option value="">请选择计划类型</option>
+              <option value="日常巡检">日常巡检</option>
+              <option value="日常点检">日常点检</option>
+              <option value="定期检修">定期检修</option>
+              <option value="专项检查">专项检查</option>
+              <option value="年检">年检</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label><span class="required">*</span>检查责任人</label>
+            <select id="fExecutor">
+              <option value="">请选择检查责任人</option>
+              <option value="张伟">张伟</option>
+              <option value="李娜">李娜</option>
+              <option value="王强">王强</option>
+              <option value="陈静">陈静</option>
+              <option value="刘洋">刘洋</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row form-row-full">
+          <div class="form-group form-group-wide">
+            <label><span class="required">*</span>检查周期</label>
+            <div>
+              <div class="cycle-editor">
+                <span>每</span>
+                <input type="number" id="fCycleVal" min="1" max="99" value="1">
+                <select id="fCycleUnit" onchange="renderCycleRuleField()">
+                  <option value="day">天</option>
+                  <option value="week">周</option>
+                  <option value="month" selected>月</option>
+                  <option value="quarter">季度</option>
+                  <option value="year">年</option>
+                </select>
+                <div id="cycleRuleWrap" class="cycle-rule-inline"></div>
+              </div>
+              <div class="form-help" id="cycleHint"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top: 18px;">检查项配置</div>
+      <div class="item-editor">
+        <div class="item-toolbar">
+          <div class="item-toolbar-tip">巡检计划直接维护检查项，不再关联检查方案。</div>
+          <button class="btn btn-default" type="button" onclick="addPlanItem()">新增检查项</button>
+        </div>
+        <div class="item-table">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 18%;">排序</th>
+                <th>检查项目</th>
+                <th style="width: 14%;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="planItemsBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="section-title" style="margin-top: 18px;">关联设备</div>
+      <div class="picker-trigger">
+        <div class="picker-trigger-head">
+          <div class="picker-summary" id="deviceSummary"><span class="picker-placeholder">请选择关联设备，可多选</span></div>
+          <button class="btn btn-default" type="button" onclick="openDeviceModal()">选择设备</button>
+        </div>
+        <div class="picker-tags" id="deviceTags"></div>
+      </div>
+      <input type="hidden" id="fDevice" value="">
+      <input type="hidden" id="fDeviceIds" value="">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="savePlan()">创建</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="detailModal">
+  <div class="modal" style="width: 760px;">
+    <div class="modal-header">
+      <div class="modal-title">计划详情</div>
+      <button class="modal-close" onclick="closeDetailModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="detailBody"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeDetailModal()">关闭</button>
+      <button class="btn btn-primary" onclick="editFromDetail()">编辑</button>
+    </div>
+  </div>
+</div>
+
+<div class="hover-tooltip" id="hoverTooltip"></div>
+
+<div class="modal-overlay" id="deviceModal">
+  <div class="modal" style="width: 880px;">
+    <div class="modal-header">
+      <div class="modal-title">选择关联设备</div>
+      <button class="modal-close" onclick="closeDeviceModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="picker-toolbar">
+        <input class="field-control" type="text" id="deviceSearchInput" placeholder="请输入设备名称 / 分类 / 区域 / 编号" style="width: 320px;" oninput="renderDevicePickerList()">
+      </div>
+      <div class="picker-list">
+        <div class="picker-list-head">
+          <span></span>
+          <span>设备分类</span>
+          <span>设备编号</span>
+          <span>设备名称</span>
+          <span>所属区域</span>
+        </div>
+        <div id="devicePickerList"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeDeviceModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveDeviceSelection()">确定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let plans = [
+    { id: 1, name: "1号生产线月度巡检", scheme: "日常巡检标准方案", schemeId: 1, device: "1号生产线", deviceIds: [101], type: "日常巡检", dueDate: "2026-04-02", executor: "张伟", status: "pending", cycleVal: 1, cycleUnit: "month", cycleRule: "1" },
+    { id: 2, name: "2号空压机季度检修", scheme: "设备定期检修方案", schemeId: 2, device: "2号空压机、3号离心机", deviceIds: [102, 106], type: "定期检修", dueDate: "2026-04-05", executor: "李娜", status: "pending", cycleVal: 1, cycleUnit: "quarter", cycleRule: "1" },
+    { id: 3, name: "配电房年度安全检查", scheme: "电气设备年检方案", schemeId: 3, device: "配电房", deviceIds: [103], type: "年检", dueDate: "2026-04-08", executor: "王强", status: "pending", cycleVal: 1, cycleUnit: "year", cycleRule: "01-01" },
+    { id: 4, name: "锅炉房日常巡检", scheme: "高温设备巡检方案", schemeId: 4, device: "锅炉房", deviceIds: [104], type: "日常巡检", dueDate: "2026-04-02", executor: "陈静", status: "pending", cycleVal: 1, cycleUnit: "day", cycleRule: "" },
+    { id: 5, name: "污水处理站周检", scheme: "环保设备检查方案", schemeId: 5, device: "污水处理站", deviceIds: [105], type: "专项检查", dueDate: "2026-04-10", executor: "刘洋", status: "pending", cycleVal: 1, cycleUnit: "week", cycleRule: "1" },
+    { id: 6, name: "办公楼消防月检", scheme: "消防安全检查方案", schemeId: null, device: "配电房、1号生产线", deviceIds: [103, 101], type: "日常巡检", dueDate: "2026-03-28", executor: "张伟", status: "overdue", cycleVal: 1, cycleUnit: "month", cycleRule: "1" },
+    { id: 7, name: "3号离心机月度检修", scheme: "旋转设备检修方案", schemeId: 6, device: "3号离心机", deviceIds: [106], type: "定期检修", dueDate: "2026-04-03", executor: "李娜", status: "pending", cycleVal: 1, cycleUnit: "month", cycleRule: "1" },
+    { id: 8, name: "储罐区季度安全检查", scheme: "危化品储存检查方案", schemeId: null, device: "2号空压机、污水处理站", deviceIds: [102, 105], type: "专项检查", dueDate: "2026-05-01", executor: "王强", status: "pending", cycleVal: 1, cycleUnit: "quarter", cycleRule: "1" },
+    { id: 9, name: "1号空压机年度检修", scheme: "大型设备年检方案", schemeId: null, device: "1号空压机", deviceIds: [107], type: "年检", dueDate: "2026-06-15", executor: "陈静", status: "pending", cycleVal: 1, cycleUnit: "year", cycleRule: "01-01" },
+    { id: 10, name: "冷冻机组季度点检", scheme: "制冷设备检查方案", schemeId: null, device: "冷冻机组、3号离心机", deviceIds: [108, 106], type: "定期检修", dueDate: "2026-04-01", executor: "刘洋", status: "done", cycleVal: 1, cycleUnit: "quarter", cycleRule: "1" }
+  ];
+
+  const devices = [
+    { id: 101, name: "1号生产线", category: "生产设备", area: "选矿车间", code: "EQ-001", tags: ["主线", "连续运行"] },
+    { id: 102, name: "2号空压机", category: "动力设备", area: "动力站房", code: "EQ-014", tags: ["空压", "重点设备"] },
+    { id: 103, name: "配电房", category: "电气设施", area: "厂区中控区", code: "EL-003", tags: ["配电", "安全"] },
+    { id: 104, name: "锅炉房", category: "热力设备", area: "动力保障区", code: "TH-009", tags: ["高温", "巡检"] },
+    { id: 105, name: "污水处理站", category: "环保设施", area: "厂区西侧", code: "EP-006", tags: ["环保", "合规"] },
+    { id: 106, name: "3号离心机", category: "旋转设备", area: "精矿车间", code: "RT-021", tags: ["旋转", "检修"] },
+    { id: 107, name: "1号空压机", category: "动力设备", area: "动力站房", code: "EQ-013", tags: ["空压", "年度"] },
+    { id: 108, name: "冷冻机组", category: "制冷设备", area: "动力站房", code: "RF-004", tags: ["制冷", "点检"] }
+  ];
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  let currentPage = 1;
+  const pageSize = 10;
+  let editingId = null;
+  let planItemsDraft = [];
+  let tempDeviceIds = [];
+  let selectedPlanIds = [];
+
+  function getDueStatus(dueDate, status) {
+    if (status === "done") return "done";
+    if (status === "overdue") return "overdue";
+    const due = new Date(dueDate);
+    due.setHours(0, 0, 0, 0);
+    const diff = Math.floor((due - today) / (1000 * 60 * 60 * 24));
+    if (diff < 0) return "overdue";
+    if (diff <= 7) return "within7";
+    if (diff <= 30) return "within30";
+    return "pending";
+  }
+
+  function getStatusConfig(status) {
+    const map = {
+      overdue: { label: "已逾期", cls: "overdue" },
+      within7: { label: "7天内到期", cls: "urgent" },
+      within30: { label: "30天内到期", cls: "within30" },
+      pending: { label: "30天后到期", cls: "pending" },
+      done: { label: "已完成", cls: "done" }
+    };
+    return map[status] || map.pending;
+  }
+
+  function getStatusSortWeight(status) {
+    const map = {
+      overdue: 0,
+      within7: 1,
+      within30: 2,
+      pending: 3,
+      done: 4
+    };
+    return map[status] !== undefined ? map[status] : 99;
+  }
+
+  function pad(num) {
+    return String(num).padStart(2, "0");
+  }
+
+  function toDateString(date) {
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+  }
+
+  function getWeekLabel(value) {
+    const map = { "1": "周一", "2": "周二", "3": "周三", "4": "周四", "5": "周五", "6": "周六", "0": "周日" };
+    return map[String(value)] || "周一";
+  }
+
+  function normalizeCycleRule(unit, ruleValue) {
+    const text = String(ruleValue || "").trim();
+    if (unit === "week") return ["1", "2", "3", "4", "5", "6", "0"].includes(text) ? text : "1";
+    if (unit === "month" || unit === "quarter") {
+      const day = parseInt(text, 10);
+      return String(day >= 1 && day <= 28 ? day : 1);
+    }
+    if (unit === "year") {
+      const fullMatched = text.match(/^\d{4}-(\d{2})-(\d{2})$/);
+      if (fullMatched) {
+        const month = parseInt(fullMatched[1], 10);
+        const day = parseInt(fullMatched[2], 10);
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 28) return pad(month) + "-" + pad(day);
+      }
+      const match = text.match(/^(\d{2})-(\d{2})$/);
+      if (match) {
+        const month = parseInt(match[1], 10);
+        const day = parseInt(match[2], 10);
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 28) return pad(month) + "-" + pad(day);
+      }
+      return "01-01";
+    }
+    return "";
+  }
+
+  function getCycleRuleValue() {
+    const field = document.getElementById("fCycleRule");
+    return field ? field.value.trim() : "";
+  }
+
+  function syncYearCycleRule() {
+    const monthEl = document.getElementById("fCycleRuleMonth");
+    const dayEl = document.getElementById("fCycleRuleDay");
+    const hidden = document.getElementById("fCycleRule");
+    if (!monthEl || !dayEl || !hidden) return;
+    hidden.value = monthEl.value + "-" + dayEl.value;
+    updateCycleHint();
+  }
+
+  function getCycleText(val, unit, ruleValue) {
+    const map = { day: "天", week: "周", month: "月", quarter: "季度", year: "年" };
+    if (unit === "day") return "每" + val + map[unit] + "执行一次";
+    if (unit === "week") return "每" + val + map[unit] + "，" + getWeekLabel(ruleValue) + "执行";
+    if (unit === "month") return "每" + val + map[unit] + "，" + normalizeCycleRule(unit, ruleValue) + "日执行";
+    if (unit === "quarter") return "每" + val + map[unit] + "，季度第一个月" + normalizeCycleRule(unit, ruleValue) + "日执行";
+    if (unit === "year") return "每" + val + map[unit] + "，" + normalizeCycleRule(unit, ruleValue) + "执行";
+    return "每" + val + (map[unit] || unit);
+  }
+
+  function computeNextDueDate(cycleVal, cycleUnit, cycleRule) {
+    const base = new Date(today);
+    base.setHours(0, 0, 0, 0);
+
+    if (cycleUnit === "day") {
+      const next = new Date(base);
+      next.setDate(next.getDate() + cycleVal);
+      return toDateString(next);
+    }
+
+    if (cycleUnit === "week") {
+      const targetDay = parseInt(normalizeCycleRule(cycleUnit, cycleRule), 10);
+      const currentDay = base.getDay();
+      let diff = (targetDay - currentDay + 7) % 7;
+      if (diff === 0) diff = cycleVal * 7;
+      else diff += (cycleVal - 1) * 7;
+      const next = new Date(base);
+      next.setDate(next.getDate() + diff);
+      return toDateString(next);
+    }
+
+    if (cycleUnit === "month" || cycleUnit === "quarter") {
+      const day = parseInt(normalizeCycleRule(cycleUnit, cycleRule), 10);
+      const step = cycleUnit === "month" ? cycleVal : cycleVal * 3;
+      let candidate = new Date(base.getFullYear(), base.getMonth(), day);
+      if (candidate <= base) candidate = new Date(base.getFullYear(), base.getMonth() + step, day);
+      return toDateString(candidate);
+    }
+
+    if (cycleUnit === "year") {
+      const rule = normalizeCycleRule(cycleUnit, cycleRule).split("-");
+      let candidate = new Date(base.getFullYear(), parseInt(rule[0], 10) - 1, parseInt(rule[1], 10));
+      if (candidate <= base) candidate = new Date(base.getFullYear() + cycleVal, parseInt(rule[0], 10) - 1, parseInt(rule[1], 10));
+      return toDateString(candidate);
+    }
+
+    return toDateString(base);
+  }
+
+  function renderCycleRuleField(ruleValue) {
+    const unit = document.getElementById("fCycleUnit").value;
+    const wrap = document.getElementById("cycleRuleWrap");
+    const cycleValInput = document.getElementById("fCycleVal");
+    let html = "";
+
+    if (unit === "year" || unit === "quarter") {
+      cycleValInput.value = "1";
+      cycleValInput.style.display = "none";
+    } else {
+      cycleValInput.style.display = "";
+    }
+
+    if (unit === "week") {
+      const value = normalizeCycleRule(unit, ruleValue);
+      html = `
+        <span>在</span>
+        <select id="fCycleRule" onchange="updateCycleHint()">
+          <option value="1" ${value === "1" ? "selected" : ""}>周一</option>
+          <option value="2" ${value === "2" ? "selected" : ""}>周二</option>
+          <option value="3" ${value === "3" ? "selected" : ""}>周三</option>
+          <option value="4" ${value === "4" ? "selected" : ""}>周四</option>
+          <option value="5" ${value === "5" ? "selected" : ""}>周五</option>
+          <option value="6" ${value === "6" ? "selected" : ""}>周六</option>
+          <option value="0" ${value === "0" ? "selected" : ""}>周日</option>
+        </select>
+        <span>执行</span>
+      `;
+    } else if (unit === "month" || unit === "quarter") {
+      const value = normalizeCycleRule(unit, ruleValue);
+      html = `
+        <span>在第</span>
+        <input type="number" id="fCycleRule" min="1" max="28" value="${value}" oninput="updateCycleHint()">
+        <span>日执行</span>
+      `;
+    } else if (unit === "year") {
+      const value = normalizeCycleRule(unit, ruleValue);
+      const parts = value.split("-");
+      const month = parts[0] || "01";
+      const day = parts[1] || "01";
+      const monthOptions = Array.from({ length: 12 }).map(function(_, idx) {
+        const m = pad(idx + 1);
+        return '<option value="' + m + '"' + (m === month ? " selected" : "") + ">" + m + "月</option>";
+      }).join("");
+      const dayOptions = Array.from({ length: 28 }).map(function(_, idx) {
+        const d = pad(idx + 1);
+        return '<option value="' + d + '"' + (d === day ? " selected" : "") + ">" + d + "日</option>";
+      }).join("");
+      html = `
+        <span>在</span>
+        <select id="fCycleRuleMonth" onchange="syncYearCycleRule()">${monthOptions}</select>
+        <select id="fCycleRuleDay" onchange="syncYearCycleRule()">${dayOptions}</select>
+        <input type="hidden" id="fCycleRule" value="${month}-${day}">
+        <span>执行</span>
+      `;
+    } else {
+      html = '<span style="color:#909399;">按自然日自动顺延执行</span><input type="hidden" id="fCycleRule" value="">';
+    }
+
+    wrap.innerHTML = html;
+    updateCycleHint();
+  }
+
+  function updateCycleHint() {
+    const cycleVal = parseInt(document.getElementById("fCycleVal").value, 10) || 1;
+    const cycleUnit = document.getElementById("fCycleUnit").value;
+    const cycleRule = getCycleRuleValue();
+    const hint = document.getElementById("cycleHint");
+    const nextDate = computeNextDueDate(cycleVal, cycleUnit, cycleRule);
+    hint.textContent = "规则说明：" + getCycleText(cycleVal, cycleUnit, cycleRule) + "；下一次计划检查时间将自动生成：" + nextDate;
+  }
+
+  function formatDate(str) {
+    if (!str) return "-";
+    const d = new Date(str);
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + month + "-" + day;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getDeviceNamesByIds(ids) {
+    return ids.map(function(id) {
+      const matched = devices.find(function(device) { return device.id === id; });
+      return matched ? matched.name : "";
+    }).filter(Boolean);
+  }
+
+  function getSelectedDeviceIds() {
+    const raw = document.getElementById("fDeviceIds").value.trim();
+    return raw ? raw.split(",").map(function(id) { return parseInt(id, 10); }).filter(Boolean) : [];
+  }
+
+  function renderSelectedDevices() {
+    const ids = getSelectedDeviceIds();
+    const names = getDeviceNamesByIds(ids);
+    const summary = document.getElementById("deviceSummary");
+    const tags = document.getElementById("deviceTags");
+
+    if (!names.length) {
+      summary.innerHTML = '<span class="picker-placeholder">请选择关联设备，可多选</span>';
+      tags.innerHTML = "";
+      document.getElementById("fDevice").value = "";
+      return;
+    }
+
+    summary.textContent = "已选择 " + names.length + " 台设备";
+    tags.innerHTML = names.map(function(name) {
+      return '<span class="picker-tag">' + escapeHtml(name) + '</span>';
+    }).join("");
+    document.getElementById("fDevice").value = names.join("、");
+  }
+
+  function createDefaultPlanItems(type) {
+    const presets = {
+      "日常巡检": ["设备外观", "运行状态", "安全防护"],
+      "日常点检": ["点检部位", "运行参数", "异常情况"],
+      "定期检修": ["关键部件", "润滑状态", "紧固情况"],
+      "专项检查": ["专项内容", "风险点", "整改项"],
+      "年检": ["证书有效性", "安全附件", "综合性能"]
+    };
+    return (presets[type] || ["设备外观", "运行状态"]).map(function(name, index) {
+      return { name: name, order: index + 1 };
+    });
+  }
+
+  function normalizePlanItems(items, type) {
+    const source = Array.isArray(items) && items.length ? items : createDefaultPlanItems(type);
+    return source.map(function(item, index) {
+      return {
+        name: item && item.name ? String(item.name).trim() : "",
+        order: Number(item && item.order) || index + 1
+      };
+    }).filter(function(item) {
+      return item.name;
+    }).map(function(item, index) {
+      return { name: item.name, order: index + 1 };
+    });
+  }
+
+  plans = plans.map(function(plan) {
+    return {
+      ...plan,
+      items: normalizePlanItems(plan.items, plan.type)
+    };
+  });
+
+  function syncPlanItemsDraftFromDom() {
+    const rows = Array.from(document.querySelectorAll("#planItemsBody tr"));
+    if (!rows.length || rows.some(function(row) { return row.querySelector(".empty-row"); })) {
+      planItemsDraft = [];
+      return;
+    }
+    planItemsDraft = rows.map(function(row, index) {
+      return {
+        name: row.querySelector('[data-field="name"]').value.trim(),
+        order: index + 1
+      };
+    });
+  }
+
+  function renderPlanItems(items) {
+    if (Array.isArray(items)) {
+      planItemsDraft = items.map(function(item, index) {
+        return {
+          name: item && item.name ? item.name : "",
+          order: Number(item && item.order) || index + 1
+        };
+      });
+    }
+    const list = planItemsDraft.map(function(item, index) {
+      return {
+        name: item && item.name ? item.name : "",
+        order: index + 1
+      };
+    });
+    planItemsDraft = list.slice();
+    if (!list.length) {
+      document.getElementById("planItemsBody").innerHTML = '<tr><td colspan="3" class="empty-row">暂未配置检查项，点击右上角“新增检查项”开始配置</td></tr>';
+      return;
+    }
+    document.getElementById("planItemsBody").innerHTML = list.map(function(item, index) {
+      return `
+        <tr>
+          <td>
+            <div class="sort-cell">
+              <div class="sort-index-box">${index + 1}</div>
+              <div class="sort-actions">
+                <button class="sort-arrow up" type="button" onclick="movePlanItem(${index}, -1)" ${index === 0 ? "disabled" : ""} aria-label="上移"></button>
+                <button class="sort-arrow down" type="button" onclick="movePlanItem(${index}, 1)" ${index === list.length - 1 ? "disabled" : ""} aria-label="下移"></button>
+              </div>
+            </div>
+          </td>
+          <td><input type="text" value="${escapeHtml(item.name)}" data-field="name" placeholder="请输入检查项目"></td>
+          <td><button class="mini-btn danger" type="button" onclick="removePlanItem(${index})">删除</button></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function addPlanItem() {
+    syncPlanItemsDraftFromDom();
+    planItemsDraft.push({ name: "", order: planItemsDraft.length + 1 });
+    renderPlanItems();
+  }
+
+  function removePlanItem(index) {
+    syncPlanItemsDraftFromDom();
+    planItemsDraft.splice(index, 1);
+    renderPlanItems();
+  }
+
+  function movePlanItem(index, direction) {
+    syncPlanItemsDraftFromDom();
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= planItemsDraft.length) return;
+    const current = planItemsDraft[index];
+    planItemsDraft[index] = planItemsDraft[targetIndex];
+    planItemsDraft[targetIndex] = current;
+    renderPlanItems();
+  }
+
+  function collectPlanItems() {
+    syncPlanItemsDraftFromDom();
+    return planItemsDraft.filter(function(item) {
+      return item.name;
+    }).map(function(item, index) {
+      return { name: item.name, order: index + 1 };
+    });
+  }
+
+  function showTextTooltip(event, text) {
+    if (!text || text === "-") return;
+    const tooltip = document.getElementById("hoverTooltip");
+    tooltip.textContent = text;
+    tooltip.style.display = "block";
+    moveTextTooltip(event);
+  }
+
+  function moveTextTooltip(event) {
+    const tooltip = document.getElementById("hoverTooltip");
+    if (tooltip.style.display !== "block") return;
+    tooltip.style.left = event.clientX + 14 + "px";
+    tooltip.style.top = event.clientY + 18 + "px";
+  }
+
+  function hideTextTooltip() {
+    const tooltip = document.getElementById("hoverTooltip");
+    tooltip.style.display = "none";
+  }
+
+  function getFilteredPlans() {
+    const search = document.getElementById("searchInput").value.toLowerCase().trim();
+    const typeFilter = document.getElementById("filterType").value;
+    const statusFilter = document.getElementById("filterStatus").value;
+    const startDate = document.getElementById("filterStartDate").value;
+    const endDate = document.getElementById("filterEndDate").value;
+
+    return plans.filter(function(plan) {
+      const dueStatus = getDueStatus(plan.dueDate, plan.status);
+      if (typeFilter !== "all" && plan.type !== typeFilter) return false;
+      if (statusFilter !== "all" && dueStatus !== statusFilter) return false;
+      if (startDate && plan.dueDate < startDate) return false;
+      if (endDate && plan.dueDate > endDate) return false;
+      if (search) {
+        const hitName = plan.name.toLowerCase().includes(search);
+        const hitDevice = plan.device.toLowerCase().includes(search);
+        if (!hitName && !hitDevice) return false;
+      }
+      return true;
+    }).sort(function(a, b) {
+      const aStatus = getDueStatus(a.dueDate, a.status);
+      const bStatus = getDueStatus(b.dueDate, b.status);
+      const statusDiff = getStatusSortWeight(aStatus) - getStatusSortWeight(bStatus);
+      if (statusDiff !== 0) return statusDiff;
+      return new Date(a.dueDate) - new Date(b.dueDate);
+    });
+  }
+
+  function getTotalPages(total) {
+    return Math.max(1, Math.ceil(total / pageSize));
+  }
+
+  function clampCurrentPage(total) {
+    const totalPages = getTotalPages(total);
+    if (currentPage < 1) currentPage = 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+    return totalPages;
+  }
+
+  function updateCounts() {
+    const counts = { all: plans.length, within7: 0, within30: 0, overdue: 0, done: 0 };
+    plans.forEach(function(plan) {
+      const status = getDueStatus(plan.dueDate, plan.status);
+      if (counts[status] !== undefined) counts[status] += 1;
+    });
+    document.getElementById("count-all").textContent = counts.all;
+    document.getElementById("count-within7").textContent = counts.within7;
+    document.getElementById("count-within30").textContent = counts.within30;
+    document.getElementById("count-overdue").textContent = counts.overdue;
+    document.getElementById("count-done").textContent = counts.done;
+  }
+
+  function syncStatusTabs() {
+    const activeStatus = document.getElementById("filterStatus").value;
+    document.querySelectorAll(".status-tab").forEach(function(tab) {
+      tab.classList.toggle("active", tab.dataset.status === activeStatus);
+    });
+  }
+
+  function setStatusFilter(status) {
+    document.getElementById("filterStatus").value = status;
+    currentPage = 1;
+    renderTable();
+  }
+
+  function renderTable() {
+    const filtered = getFilteredPlans();
+    const total = filtered.length;
+    const totalPages = clampCurrentPage(total);
+
+    const start = (currentPage - 1) * pageSize;
+    const pageData = filtered.slice(start, start + pageSize);
+    const tbody = document.getElementById("tableBody");
+    const emptyState = document.getElementById("emptyState");
+    const tableEl = document.getElementById("planTable");
+
+    updateCounts();
+    syncStatusTabs();
+
+    if (!pageData.length) {
+      tbody.innerHTML = "";
+      tableEl.style.display = total === 0 ? "none" : "table";
+      emptyState.style.display = total === 0 ? "block" : "none";
+    } else {
+      emptyState.style.display = "none";
+      tableEl.style.display = "table";
+      tbody.innerHTML = pageData.map(function(plan) {
+        const dueStatus = getDueStatus(plan.dueDate, plan.status);
+        const statusCfg = getStatusConfig(dueStatus);
+
+        return `
+          <tr>
+            <td><input type="checkbox" class="row-checkbox" data-id="${plan.id}" ${selectedPlanIds.includes(plan.id) ? "checked" : ""} onchange="toggleRowSelection(${plan.id}, this.checked)"></td>
+            <td><span class="status-pill ${statusCfg.cls}">${statusCfg.label}</span></td>
+            <td class="plan-name">
+              <div class="plan-title">${escapeHtml(plan.name)}</div>
+            </td>
+            <td>${normalizePlanItems(plan.items, plan.type).length}项</td>
+            <td>
+              <span
+                class="ellipsis-cell"
+                data-full="${escapeHtml(plan.device)}"
+                onmouseenter="showTextTooltip(event, this.dataset.full)"
+                onmousemove="moveTextTooltip(event)"
+                onmouseleave="hideTextTooltip()"
+              >${escapeHtml(plan.device)}</span>
+            </td>
+            <td><span class="type-pill">${escapeHtml(plan.type)}</span></td>
+            <td>${formatDate(plan.dueDate)}</td>
+            <td>${escapeHtml(plan.executor)}</td>
+            <td>
+              <div class="action-links">
+                <a class="table-link" href="javascript:void(0)" onclick="viewDetail(${plan.id})">查看</a>
+                <span class="action-separator">|</span>
+                <a class="table-link" href="javascript:void(0)" onclick="openEditModal(${plan.id})">编辑</a>
+                <span class="action-separator">|</span>
+                <a class="table-link danger" href="javascript:void(0)" onclick="deletePlan(${plan.id})">删除</a>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("pageInfo").textContent = "共 " + total + " 条";
+    document.getElementById("currentPageBtn").textContent = currentPage;
+    document.getElementById("pageJump").value = currentPage;
+    document.getElementById("prevBtn").disabled = currentPage <= 1;
+    document.getElementById("nextBtn").disabled = currentPage >= totalPages;
+    syncHeaderCheckbox();
+  }
+
+  function prevPage() {
+    currentPage = Math.max(1, currentPage - 1);
+    renderTable();
+  }
+
+  function nextPage() {
+    const totalPages = getTotalPages(getFilteredPlans().length);
+    currentPage = Math.min(totalPages, currentPage + 1);
+    renderTable();
+  }
+
+  function jumpToPage() {
+    const totalPages = getTotalPages(getFilteredPlans().length);
+    const page = parseInt(document.getElementById("pageJump").value, 10);
+    if (!Number.isNaN(page)) {
+      currentPage = Math.min(Math.max(page, 1), totalPages);
+      renderTable();
+    }
+  }
+
+  function toggleRowSelection(id, checked) {
+    if (checked) {
+      if (!selectedPlanIds.includes(id)) selectedPlanIds.push(id);
+    } else {
+      selectedPlanIds = selectedPlanIds.filter(function(item) { return item !== id; });
+    }
+    syncHeaderCheckbox();
+  }
+
+  function toggleCurrentPageSelection(source) {
+    const checkboxes = Array.from(document.querySelectorAll("#tableBody .row-checkbox"));
+    const ids = checkboxes.map(function(checkbox) { return parseInt(checkbox.dataset.id, 10); });
+    if (source.checked) {
+      ids.forEach(function(id) {
+        if (!selectedPlanIds.includes(id)) selectedPlanIds.push(id);
+      });
+    } else {
+      selectedPlanIds = selectedPlanIds.filter(function(id) { return !ids.includes(id); });
+    }
+    checkboxes.forEach(function(checkbox) {
+      checkbox.checked = source.checked;
+    });
+  }
+
+  function syncHeaderCheckbox() {
+    const header = document.getElementById("tableCheckAll");
+    const checkboxes = Array.from(document.querySelectorAll("#tableBody .row-checkbox"));
+    if (!header) return;
+    if (!checkboxes.length) {
+      header.checked = false;
+      header.indeterminate = false;
+      updateBatchActions();
+      return;
+    }
+    const checkedCount = checkboxes.filter(function(checkbox) { return checkbox.checked; }).length;
+    header.checked = checkedCount === checkboxes.length;
+    header.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+    updateBatchActions();
+  }
+
+  function updateBatchActions() {
+    const exportBtn = document.getElementById("exportBtn");
+    if (!exportBtn) return;
+    exportBtn.style.display = selectedPlanIds.length ? "inline-flex" : "none";
+  }
+
+  function exportSelectedPlans() {
+    const selected = plans.filter(function(plan) { return selectedPlanIds.includes(plan.id); });
+    if (!selected.length) return;
+    alert("已选择 " + selected.length + " 条计划，原型中先展示导出入口。");
+  }
+
+  function resetFilters() {
+    document.getElementById("searchInput").value = "";
+    document.getElementById("filterType").value = "all";
+    document.getElementById("filterStatus").value = "all";
+    document.getElementById("filterStartDate").value = "";
+    document.getElementById("filterEndDate").value = "";
+    currentPage = 1;
+    renderTable();
+  }
+
+  function openAddModal() {
+    editingId = null;
+    document.getElementById("modalTitle").textContent = "新增巡检计划";
+    document.querySelector("#planModal .btn-primary").textContent = "创建";
+    document.getElementById("fName").value = "";
+    document.getElementById("fType").value = "";
+    document.getElementById("fDevice").value = "";
+    document.getElementById("fDeviceIds").value = "";
+    document.getElementById("fCycleVal").value = 1;
+    document.getElementById("fCycleUnit").value = "month";
+    document.getElementById("fExecutor").value = "";
+    renderCycleRuleField("1");
+    planItemsDraft = [];
+    renderPlanItems([]);
+    renderSelectedDevices();
+    document.getElementById("planModal").classList.add("active");
+  }
+
+  function openEditModal(id) {
+    const plan = plans.find(function(item) { return item.id === id; });
+    if (!plan) return;
+    editingId = id;
+    document.getElementById("modalTitle").textContent = "编辑巡检计划";
+    document.querySelector("#planModal .btn-primary").textContent = "保存";
+    document.getElementById("fName").value = plan.name;
+    document.getElementById("fType").value = plan.type;
+    document.getElementById("fDevice").value = plan.device;
+    document.getElementById("fDeviceIds").value = (plan.deviceIds || []).join(",");
+    document.getElementById("fCycleVal").value = plan.cycleVal || 1;
+    document.getElementById("fCycleUnit").value = plan.cycleUnit || "month";
+    document.getElementById("fExecutor").value = plan.executor;
+    renderCycleRuleField(plan.cycleRule || "");
+    renderPlanItems(normalizePlanItems(plan.items, plan.type));
+    renderSelectedDevices();
+    document.getElementById("planModal").classList.add("active");
+  }
+
+  function closeModal() {
+    document.getElementById("planModal").classList.remove("active");
+    editingId = null;
+  }
+
+  function openDeviceModal() {
+    tempDeviceIds = getSelectedDeviceIds().slice();
+    document.getElementById("deviceSearchInput").value = "";
+    renderDevicePickerList();
+    document.getElementById("deviceModal").classList.add("active");
+  }
+
+  function renderDevicePickerList() {
+    const container = document.getElementById("devicePickerList");
+    const keyword = (document.getElementById("deviceSearchInput").value || "").trim().toLowerCase();
+    const filteredDevices = devices.filter(function(device) {
+      if (!keyword) return true;
+      return [
+        device.name,
+        device.category,
+        device.area,
+        device.code
+      ].join(" ").toLowerCase().includes(keyword);
+    });
+
+    if (!filteredDevices.length) {
+      container.innerHTML = '<div style="padding: 28px; text-align: center; color: #909399;">未找到匹配设备</div>';
+      return;
+    }
+
+    container.innerHTML = filteredDevices.map(function(device) {
+      const checked = tempDeviceIds.includes(device.id);
+      return `
+        <div class="picker-list-row">
+          <label class="picker-check">
+            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleDeviceSelection(${device.id}, this.checked)">
+          </label>
+          <span>${escapeHtml(device.category)}</span>
+          <span>${escapeHtml(device.code)}</span>
+          <span>${escapeHtml(device.name)}</span>
+          <span>${escapeHtml(device.area)}</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function toggleDeviceSelection(id, checked) {
+    if (checked) {
+      if (!tempDeviceIds.includes(id)) tempDeviceIds.push(id);
+    } else {
+      tempDeviceIds = tempDeviceIds.filter(function(item) { return item !== id; });
+    }
+  }
+
+  function saveDeviceSelection() {
+    const ids = tempDeviceIds.slice().sort(function(a, b) { return a - b; });
+    document.getElementById("fDeviceIds").value = ids.join(",");
+    renderSelectedDevices();
+    closeDeviceModal();
+  }
+
+  function closeDeviceModal() {
+    document.getElementById("deviceModal").classList.remove("active");
+  }
+
+  function savePlan() {
+    const name = document.getElementById("fName").value.trim();
+    const type = document.getElementById("fType").value;
+    const device = document.getElementById("fDevice").value.trim();
+    const deviceIds = getSelectedDeviceIds();
+    const executor = document.getElementById("fExecutor").value;
+    const cycleVal = parseInt(document.getElementById("fCycleVal").value, 10) || 1;
+    const cycleUnit = document.getElementById("fCycleUnit").value;
+    const cycleRule = normalizeCycleRule(cycleUnit, getCycleRuleValue());
+    const dueDate = computeNextDueDate(cycleVal, cycleUnit, cycleRule);
+    const items = collectPlanItems();
+
+    if (!name || !type || !device || !executor) {
+      alert("请填写必填项：计划名称、计划类型、关联设备、检查责任人、检查周期");
+      return;
+    }
+
+    if (!items.length) {
+      alert("请至少新增一项检查项");
+      return;
+    }
+
+    if (editingId) {
+      const index = plans.findIndex(function(item) { return item.id === editingId; });
+      if (index !== -1) {
+        plans[index] = {
+          ...plans[index],
+          name: name,
+          type: type,
+          device: device,
+          deviceIds: deviceIds,
+          dueDate: dueDate,
+          executor: executor,
+          cycleVal: cycleVal,
+          cycleUnit: cycleUnit,
+          cycleRule: cycleRule,
+          items: items
+        };
+      }
+    } else {
+      const maxId = plans.length ? Math.max.apply(null, plans.map(function(item) { return item.id; })) : 0;
+      plans.unshift({
+        id: maxId + 1,
+        name: name,
+        type: type,
+        device: device,
+        deviceIds: deviceIds,
+        dueDate: dueDate,
+        executor: executor,
+        cycleVal: cycleVal,
+        cycleUnit: cycleUnit,
+        cycleRule: cycleRule,
+        items: items,
+        status: "pending"
+      });
+    }
+
+    closeModal();
+    currentPage = 1;
+    renderTable();
+  }
+
+  function viewDetail(id) {
+    const plan = plans.find(function(item) { return item.id === id; });
+    if (!plan) return;
+    const dueStatus = getDueStatus(plan.dueDate, plan.status);
+    const statusCfg = getStatusConfig(dueStatus);
+    const items = normalizePlanItems(plan.items, plan.type);
+
+    document.getElementById("detailBody").innerHTML = `
+      <div style="font-size: 20px; font-weight: 700; margin-bottom: 18px; color: #1f2d3d;">${escapeHtml(plan.name)}</div>
+      <div class="detail-grid">
+        <div class="detail-item">
+          <div class="detail-label">检查项数量</div>
+          <div class="detail-value">${items.length} 项</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">关联设备</div>
+          <div class="detail-value">${escapeHtml(plan.device)}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">计划类型</div>
+          <div class="detail-value">${escapeHtml(plan.type)}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">检查责任人</div>
+          <div class="detail-value">${escapeHtml(plan.executor)}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">检查周期</div>
+          <div class="detail-value">${escapeHtml(getCycleText(plan.cycleVal || 1, plan.cycleUnit || "month", plan.cycleRule || ""))}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">下次检查时间</div>
+          <div class="detail-value">${formatDate(plan.dueDate)}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">当前状态</div>
+          <div class="detail-value"><span class="status-pill ${statusCfg.cls}">${statusCfg.label}</span></div>
+        </div>
+        <div class="detail-item full-span">
+          <div class="detail-label">检查项明细</div>
+          <div class="detail-value">
+            <div class="detail-item-list">
+              ${items.map(function(item) { return '<span class="detail-item-tag">' + escapeHtml(item.name) + '</span>'; }).join("")}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    window._detailId = id;
+    document.getElementById("detailModal").classList.add("active");
+  }
+
+  function closeDetailModal() {
+    document.getElementById("detailModal").classList.remove("active");
+  }
+
+  function editFromDetail() {
+    closeDetailModal();
+    openEditModal(window._detailId);
+  }
+
+  function deletePlan(id) {
+    if (!confirm("确定删除该巡检计划？")) return;
+    plans = plans.filter(function(item) { return item.id !== id; });
+    selectedPlanIds = selectedPlanIds.filter(function(item) { return item !== id; });
+    renderTable();
+  }
+
+  function getTodayString() {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return now.getFullYear() + "-" + month + "-" + day;
+  }
+
+  document.getElementById("planModal").addEventListener("click", function(event) {
+    if (event.target === this) closeModal();
+  });
+
+  document.getElementById("detailModal").addEventListener("click", function(event) {
+    if (event.target === this) closeDetailModal();
+  });
+
+  document.getElementById("deviceModal").addEventListener("click", function(event) {
+    if (event.target === this) closeDeviceModal();
+  });
+
+  document.getElementById("searchInput").addEventListener("input", function() {
+    currentPage = 1;
+    renderTable();
+  });
+
+  document.getElementById("filterType").addEventListener("change", function() {
+    currentPage = 1;
+    renderTable();
+  });
+
+  document.getElementById("filterStatus").addEventListener("change", function() {
+    currentPage = 1;
+    renderTable();
+  });
+
+  document.getElementById("filterStartDate").addEventListener("change", function() {
+    currentPage = 1;
+    renderTable();
+  });
+
+  document.getElementById("filterEndDate").addEventListener("change", function() {
+    currentPage = 1;
+    renderTable();
+  });
+
+  document.getElementById("fCycleVal").addEventListener("input", function() {
+    updateCycleHint();
+  });
+
+  document.getElementById("pageJump").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") jumpToPage();
+  });
+
+  renderPlanItems([]);
+  renderSelectedDevices();
+  renderCycleRuleField("1");
+  renderTable();
+</script>
+</body>
+</html>

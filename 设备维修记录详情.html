@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>维修记录详情</title>
+<style>
+  :root{--bg:#eef2f6;--line:#e1e6ee;--line-soft:#f0f3f7;--border:#dcdde1;--text:#303133;--muted:#909399;--primary:#2f54eb;--primary-soft:#eef3ff;--primary-deep:#1d39c4;--success:#12b76a;--success-soft:#ecfdf3;--sidebar-width:220px;--topbar-height:72px;--shadow:0 2px 12px rgba(0,0,0,.06);--radius-sm:4px;--radius-md:6px;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;}
+  .app-shell{height:100vh;width:100%;overflow:hidden;}
+  .system-topbar{height:var(--topbar-height);background:linear-gradient(135deg,#1a3a6e,#1f3b71);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px 0 16px;box-shadow:0 2px 12px rgba(10,37,84,.22);}
+  .brand-wrap{display:flex;align-items:center;gap:12px;min-width:255px;}.brand-mark{width:34px;height:34px;border-radius:var(--radius-sm);background:#fff;color:#1f3b71;font-size:18px;font-weight:700;line-height:34px;text-align:center;}.brand-name{font-size:16px;font-weight:700;}
+  .top-nav{display:flex;align-items:stretch;gap:2px;height:100%;flex:1;justify-content:center;}.top-nav-item{min-width:92px;padding:0 18px;display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(255,255,255,.88);}.top-nav-item.active{background:var(--primary);font-weight:600;}.topbar-actions{min-width:220px;display:flex;justify-content:flex-end;align-items:center;gap:14px;font-size:12px;}.avatar{width:30px;height:30px;border-radius:50%;background:#eef3ff;border:2px solid rgba(255,255,255,.45);}
+  .layout{display:grid;grid-template-columns:var(--sidebar-width) minmax(0,1fr);height:calc(100vh - var(--topbar-height));overflow:hidden;}
+  .sidebar{position:fixed;left:0;top:var(--topbar-height);bottom:0;width:var(--sidebar-width);background:#f7fbfe;border-right:1px solid var(--line);padding:12px 0 24px;overflow:auto;}
+  .menu-item,.submenu-item{min-height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 16px;color:#5a6070;font-size:13px;text-decoration:none;border-radius:0 4px 4px 0;margin-right:8px;}.submenu-item{padding-left:32px;}.submenu-child{padding-left:50px;font-size:12.5px;color:#8a94a6;}.submenu-item.active{color:var(--primary);background:linear-gradient(90deg,var(--primary-soft),transparent);font-weight:500;position:relative;}.submenu-item.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary);}
+  .menu-item-left,.submenu-item-left{display:flex;align-items:center;gap:10px;}.submenu-item:not(.submenu-child) .submenu-item-left::before{content:"";width:13px;height:13px;border:1.5px solid #909399;border-radius:2.5px;background:linear-gradient(#909399,#909399) 2.5px 3.5px/6.5px 1.5px no-repeat,linear-gradient(#909399,#909399) 2.5px 7px/6.5px 1.5px no-repeat;flex:none;opacity:.85;}.menu-icon{width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;position:relative;color:#909399;flex:none;}.menu-icon::before{content:"⌂";font-size:14px;line-height:1;}.submenu-arrow{font-size:11px;color:#a4afbe;flex:none;}
+  .main{grid-column:2;padding:20px 24px;min-width:0;height:calc(100vh - var(--topbar-height));overflow:auto;}
+  .breadcrumb{color:var(--muted);font-size:13px;margin:0 0 16px 2px;}.breadcrumb span{color:#c8cdd6;margin:0 7px;}
+  .back-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 18px;border-radius:var(--radius-sm);border:1px solid var(--border);background:#fff;color:var(--text);font-weight:500;text-decoration:none;}.back-btn::before{content:"‹";font-size:20px;font-weight:700;}
+  .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:20px;align-items:start;}.detail-right{position:sticky;top:0;}
+  .info-section{background:#fff;border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden;}.section-header{height:48px;padding:0 20px;display:flex;align-items:center;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fafbfc,#fff);}.section-header-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}.section-header-title::before{content:"";width:4px;height:16px;background:var(--primary);border-radius:2px;}.section-body{padding:20px 24px;}
+  .info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;}.info-item{display:grid;gap:4px;min-width:0;}.info-label{font-size:12.5px;color:var(--muted);}.info-value{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.detail-text{font-size:13.5px;line-height:1.8;white-space:pre-wrap;}
+  .photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}.photo-card{height:116px;border:1px dashed #cfd8e6;border-radius:var(--radius-md);background:linear-gradient(135deg,#f8fbff,#f2f5fa);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;overflow:hidden;}.photo-card img{width:100%;height:100%;object-fit:cover;display:block;}
+  .workorder-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start;}
+  .workorder-photo-panel{padding-right:20px;border-right:1px solid var(--line-soft);}
+  .workorder-photo-title{font-size:12.5px;color:var(--muted);margin-bottom:10px;}
+  .workorder-photo-card{width:100%;height:156px;border:1px solid #dbe4ef;border-radius:var(--radius-md);background:linear-gradient(135deg,#f8fbff,#f2f5fa);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;}
+  .workorder-photo-card img{width:100%;height:100%;object-fit:cover;display:block;}
+  .workorder-fields{min-width:0;}
+  .workflow-adapter{border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;background:#fff;}.workflow-top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#fafbfc;border-bottom:1px solid var(--line-soft);}.workflow-title{font-size:14px;font-weight:700;}.workflow-badge{height:24px;padding:0 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:600;display:inline-flex;align-items:center;}
+  .workflow-timeline{padding:14px 16px 10px;}.workflow-node{position:relative;display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;padding:0 0 16px 22px;}.workflow-node::before{content:"";position:absolute;left:7px;top:18px;bottom:-4px;width:1px;background:var(--line);}.workflow-node:last-child::before{display:none;}.workflow-dot{position:absolute;left:0;top:6px;width:15px;height:15px;border-radius:50%;border:3px solid #fff;background:#b0b7c3;box-shadow:0 0 0 1px var(--line);}.workflow-node.done .workflow-dot{background:var(--success);}.workflow-node.active .workflow-dot{background:var(--primary);box-shadow:0 0 0 4px rgba(47,84,235,.12);}.workflow-node-time{font-size:12.5px;color:#7f8792;padding-top:5px;}.workflow-node-card{border:1px solid var(--line);border-radius:var(--radius-md);background:#fff;padding:10px 12px;display:grid;gap:6px;box-shadow:0 1px 6px rgba(10,37,84,.04);}.workflow-node-head{display:flex;justify-content:space-between;gap:12px;}.workflow-node-title{font-size:13.5px;font-weight:700;}.workflow-node-status,.workflow-node-person,.workflow-node-comment{font-size:12.5px;color:#7f8792;line-height:1.65;}.workflow-node-comment{background:#fafbfc;border-radius:var(--radius-sm);padding:7px 9px;}
+  @media (max-width: 1280px){.workorder-layout{grid-template-columns:1fr;gap:18px;}.workorder-photo-panel{padding-right:0;border-right:none;border-bottom:1px solid var(--line-soft);padding-bottom:18px;}.info-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media (max-width: 760px){.info-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="system-topbar"><div class="brand-wrap"><div class="brand-mark">U</div><div class="brand-name">联投赛湾磷管平台</div></div><nav class="top-nav"><div class="top-nav-item">工作台</div><div class="top-nav-item">迈灵大模型</div><div class="top-nav-item">安全管理</div><div class="top-nav-item">生产管理</div><div class="top-nav-item active">设备管理</div><div class="top-nav-item">胶带管理</div><div class="top-nav-item">矿山管理</div><div class="top-nav-item">系统管理</div></nav><div class="topbar-actions"><span class="avatar"></span><span>管理员</span></div></header>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="menu-item" href="./设备类型管理.html"><div class="menu-item-left"><span class="menu-icon"></span><span>设备管理</span></div><span>&#x2302;</span></a>
+      <a class="submenu-item" id="menu-type" href="./设备类型管理.html"><div class="submenu-item-left"><span>设备类型管理</span></div></a>
+      <a class="submenu-item" id="menu-ledger-parent" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>设备台账</span></div><span class="submenu-arrow">&#x2302;</span></a>
+      <a class="submenu-item submenu-child" id="menu-jd-ledger" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>机电设备台账</span></div></a>
+      <a class="submenu-item submenu-child" id="menu-ts-ledger" href="./设备档案.html?ledger=ts"><div class="submenu-item-left"><span>特种设备台账</span></div></a>
+      <a class="submenu-item submenu-child" id="menu-dq-ledger" href="./设备档案.html?ledger=dq"><div class="submenu-item-left"><span>电气设备台账</span></div></a>
+      <a class="submenu-item" id="menu-spot-parent" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检</span></div><span class="submenu-arrow">&#x2302;</span></a>
+      <a class="submenu-item submenu-child" id="menu-spot-scheme" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检方案</span></div></a>
+      <a class="submenu-item submenu-child" id="menu-spot-record" href="./设备检查记录.html?record=spot"><div class="submenu-item-left"><span>设备点检记录</span></div></a>
+      <a class="submenu-item" id="menu-patrol-parent" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检</span></div><span class="submenu-arrow">&#x2302;</span></a>
+      <a class="submenu-item submenu-child" id="menu-patrol-scheme" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检方案</span></div></a>
+      <a class="submenu-item submenu-child" id="menu-patrol-record" href="./设备检查记录.html?record=patrol"><div class="submenu-item-left"><span>设备巡检记录</span></div></a>
+      <a class="submenu-item" id="menu-maintain-parent" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养</span></div><span class="submenu-arrow">&#x2302;</span></a>
+      <a class="submenu-item submenu-child" id="menu-maintain-scheme" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养方案</span></div></a>
+      <a class="submenu-item submenu-child" id="menu-maintain-record" href="./设备检查记录.html?record=maintain"><div class="submenu-item-left"><span>设备保养记录</span></div></a>
+      <a class="submenu-item active" id="menu-repair" href="./设备维修记录.html"><div class="submenu-item-left"><span>设备维修记录</span></div></a>
+      <a class="submenu-item" id="menu-scrap" href="./设备报废记录.html"><div class="submenu-item-left"><span>设备报废记录</span></div></a>
+    </aside>
+    <main class="main">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;"><div class="breadcrumb">设备管理 <span>›</span> 设备维修记录 <span>›</span> 记录详情</div><a class="back-btn" href="./设备维修记录.html">返回列表</a></div>
+      <div class="detail-layout">
+        <div class="detail-left">
+          <div class="info-section"><div class="section-header"><div class="section-header-title">工单信息</div></div><div class="section-body"><div class="workorder-layout"><div id="workOrderDeviceExtra"></div><div class="workorder-fields"><div class="info-grid" id="workOrderInfo"></div></div></div></div></div>
+          <div class="info-section"><div class="section-header"><div class="section-header-title">维修信息</div></div><div class="section-body" id="repairInfo"></div></div>
+          <div class="info-section"><div class="section-header"><div class="section-header-title">维修照片</div></div><div class="section-body"><div class="photo-grid"><div class="photo-card">故障部位照片</div><div class="photo-card">维修过程照片</div><div class="photo-card">维修结果照片</div></div></div></div>
+        </div>
+        <div class="detail-right"><div class="info-section"><div class="section-header"><div class="section-header-title">审批工作流</div></div><div class="section-body" id="workflowBody"></div></div></div>
+      </div>
+    </main>
+  </div>
+</div>
+<script>
+function loadRecord(){try{return JSON.parse(localStorage.getItem("device_repair_record_detail_v1")||"null");}catch(e){return null;}}
+function loadRepairRecords(){try{const raw=localStorage.getItem("device_repair_records_v1");const parsed=raw?JSON.parse(raw):[];return Array.isArray(parsed)?parsed:[];}catch(e){return [];}}
+function loadCheckRecords(){try{const raw=localStorage.getItem("device_check_records_v3");const parsed=raw?JSON.parse(raw):[];return Array.isArray(parsed)?parsed:[];}catch(e){return [];}}
+function loadDevices(){try{const raw=localStorage.getItem("device_archive_records_v2")||localStorage.getItem("device_archive_records_v1")||"[]";const parsed=JSON.parse(raw);return Array.isArray(parsed)?parsed:[];}catch(e){return [];}}
+function fmt(v){return v?String(v).replace("T"," ").substring(0,16):"-";}
+function infoItem(label,value){return `<div class="info-item"><div class="info-label">${label}</div><div class="info-value" title="${value||"-"}">${value||"-"}</div></div>`;}
+function getDeviceResponsible(record){
+  const map={"采煤台车":"张伟","运输车":"李四","矿用运输车":"李四","主扇风机":"王五","矿用提升机":"钱七","主提升机":"钱七","主排水泵":"孙八","空压机":"赵六","旧空压机A型":"钱七","备用发电机":"赵六"};
+  return record.deviceResponsible||record.deviceManager||record.manager||map[record.deviceName]||"-";
+}
+function getCheckKind(record){
+  if(record&&record.schemeKind)return record.schemeKind;
+  const name=String((record&&record.schemeName)||"");
+  if(name.includes("保养"))return "maintain";
+  if(name.includes("巡检"))return "patrol";
+  return "spot";
+}
+function recordHasDevice(record,deviceId){
+  const id=String(deviceId||""); if(!id)return false;
+  if(record&&Array.isArray(record.deviceIds))return record.deviceIds.map(String).includes(id);
+  return String((record&&record.deviceId)||"")===id;
+}
+function getLatestCheckTime(kind,deviceId){
+  const list=loadCheckRecords().filter(r=>getCheckKind(r)===kind&&recordHasDevice(r,deviceId)&&r.status==="completed").map(r=>r.actualTime?r.actualTime:r.planTime).filter(Boolean);
+  if(!list.length)return "-";
+  const latest=list.sort((a,b)=>new Date(String(b).replace(" ","T"))-new Date(String(a).replace(" ","T")))[0];
+  return fmt(latest);
+}
+function getDeviceMeta(deviceId){
+  const id=String(deviceId||"");
+  if(!id)return null;
+  return loadDevices().find(item=>String(item.code||item.deviceCode||item.id||item.deviceId||"")===id||String(item.id||"")===id)||null;
+}
+function getDevicePhotoList(device){
+  if(!device)return [];
+  const list=Array.isArray(device.photoList)?device.photoList.filter(Boolean):[];
+  if(list.length)return list;
+  return device.photoData?[device.photoData]:[];
+}
+function buildDevicePhotoHtml(device){
+  const list=getDevicePhotoList(device);
+  if(!list.length)return `<div class="workorder-photo-panel"><div class="workorder-photo-title">设备照片</div><div class="workorder-photo-card">暂无设备照片</div></div>`;
+  return `<div class="workorder-photo-panel"><div class="workorder-photo-title">设备照片</div><div class="workorder-photo-card"><img src="${list[0]}" alt="设备照片"></div></div>`;
+}
+function render(){
+  const r=loadRecord(); if(!r){document.getElementById("workOrderInfo").innerHTML='<div class="detail-text">未找到记录数据</div>';return;}
+  const completed=r.status==="completed";
+  const device=getDeviceMeta(r.deviceId);
+  const historyCount=loadRepairRecords().filter(item=>String(item.deviceId)===String(r.deviceId)&&item.id!==r.id).length;
+  const lastMaintainTime=getLatestCheckTime("maintain",r.deviceId);
+  const lastSpotTime=getLatestCheckTime("spot",r.deviceId);
+  const lastPatrolTime=getLatestCheckTime("patrol",r.deviceId);
+  document.title=(r.deviceName||"")+" - 维修记录详情";
+  document.getElementById("workOrderInfo").innerHTML=[
+    infoItem("设备大类",r.deviceMajor),
+    infoItem("设备类型",r.deviceType),
+    infoItem("设备编号",r.deviceId),
+    infoItem("设备名称",r.deviceName),
+    infoItem("投入使用时间",device&&device.inUseDate?String(device.inUseDate).substring(0,10):"-"),
+    infoItem("设备使用年限",device&&device.lifeYears?`${device.lifeYears}年`:"-"),
+    infoItem("设备位置",(device&&(device.location||device.installSite||device.area))||"-"),
+    infoItem("设备责任人",(device&&(device.owner||device.deviceResponsible||device.manager))||getDeviceResponsible(r)),
+    infoItem("历史维修次数",String(historyCount)),
+    infoItem("上次保养时间",lastMaintainTime),
+    infoItem("上次点检时间",lastSpotTime),
+    infoItem("上次巡检时间",lastPatrolTime),
+    infoItem("维修人",r.repairer),
+    infoItem("报修时间",fmt(r.reportTime)),
+    infoItem("维修完成时间",fmt(r.completeTime))
+  ].join("");
+  document.getElementById("workOrderDeviceExtra").innerHTML=buildDevicePhotoHtml(device);
+  document.getElementById("repairInfo").innerHTML=`<div class="info-item" style="margin-bottom:14px;"><div class="info-label">故障描述</div><div class="detail-text">${r.faultDesc||"-"}</div></div><div class="info-item"><div class="info-label">维修措施</div><div class="detail-text">${r.repairMethod||"维修中，暂未填写维修措施。"}</div></div>`;
+  document.getElementById("workflowBody").innerHTML=`<div class="workflow-adapter"><div class="workflow-top"><div class="workflow-title">维修记录审批流</div><span class="workflow-badge">${completed?"已归档":"维修中"}</span></div><div class="workflow-timeline"><div class="workflow-node done"><span class="workflow-dot"></span><div class="workflow-node-time">${fmt(r.reportTime)}</div><div class="workflow-node-card"><div class="workflow-node-head"><div class="workflow-node-title">人工报修</div><div class="workflow-node-status">已提交</div></div><div class="workflow-node-person">报修人：${r.repairer||"-"}</div><div class="workflow-node-comment">由现场人员登记故障并提交维修工单。</div></div></div><div class="workflow-node ${completed?"done":"active"}"><span class="workflow-dot"></span><div class="workflow-node-time">${completed?fmt(r.completeTime):"-"}</div><div class="workflow-node-card"><div class="workflow-node-head"><div class="workflow-node-title">维修处理</div><div class="workflow-node-status">${completed?"已完成":"维修中"}</div></div><div class="workflow-node-person">执行人：${r.repairer||"-"}</div><div class="workflow-node-comment">${completed?"已完成维修并登记处理措施。":"维修处理中，等待提交处理结果。"}</div></div></div><div class="workflow-node ${completed?"done":""}"><span class="workflow-dot"></span><div class="workflow-node-time">${completed?"已归档":"-"}</div><div class="workflow-node-card"><div class="workflow-node-head"><div class="workflow-node-title">流程归档</div><div class="workflow-node-status">${completed?"已归档":"未到达"}</div></div><div class="workflow-node-comment">${completed?"维修记录已归档。":"维修完成后进入归档。"}</div></div></div></div></div>`;
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>点检记录详情</title>
+<style>
+  :root {
+    --bg:#eef2f6; --surface:#fff; --surface-soft:#f8fbff; --line:#e1e6ee; --line-soft:#f0f3f7; --border:#dcdde1;
+    --text:#303133; --muted:#909399; --subtle:#b0b7c3;
+    --primary:#2f54eb; --primary-deep:#1d39c4; --primary-soft:#eef3ff; --primary-hover:#4466f0;
+    --navy:#1f3b71; --danger:#f04438; --danger-soft:#fff1f0; --danger-border:#ffc5c2;
+    --warn:#f79009; --warn-soft:#fff7e8;
+    --success:#12b76a; --success-soft:#ecfdf3;
+    --sidebar-width:220px; --topbar-height:72px;
+    --shadow:0 2px 12px rgba(0,0,0,.06); --shadow-lg:0 18px 50px rgba(13,42,84,.15);
+    --radius-xs:2px; --radius-sm:4px; --radius-md:6px; --radius-lg:10px; --radius-xl:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"PingFang SC","SourceHanSansCN-Regular","Helvetica Neue","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+  button,input,select,textarea{font:inherit;}
+  .app-shell{height:100vh;width:100%;overflow:hidden;}
+  .system-topbar{height:var(--topbar-height);background:linear-gradient(135deg,#1a3a6e,#1f3b71);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px 0 16px;box-shadow:0 2px 12px rgba(10,37,84,.22);position:relative;z-index:10;}
+  .brand-wrap{display:flex;align-items:center;gap:12px;min-width:255px;}
+  .brand-mark{width:34px;height:34px;border-radius:var(--radius-sm);background:#fff;color:#1f3b71;font-size:18px;font-weight:700;line-height:34px;text-align:center;}
+  .brand-name{font-size:16px;font-weight:700;letter-spacing:.5px;}
+  .top-nav{display:flex;align-items:stretch;gap:2px;height:100%;flex:1;justify-content:center;min-width:0;}
+  .top-nav-item{min-width:92px;padding:0 18px;display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(255,255,255,.88);transition:background .2s;}
+  .top-nav-item.active{background:var(--primary);font-weight:600;box-shadow:inset 0 -3px rgba(255,255,255,.2);}
+  .topbar-actions{min-width:220px;display:flex;justify-content:flex-end;align-items:center;gap:14px;font-size:12px;}
+  .avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#dde9ff,#f7fbff);border:2px solid rgba(255,255,255,.45);}
+  .layout{display:grid;grid-template-columns:var(--sidebar-width) minmax(0,1fr);height:calc(100vh - var(--topbar-height));overflow:hidden;}
+  .sidebar{position:fixed;left:0;top:var(--topbar-height);bottom:0;width:var(--sidebar-width);background:#f7fbfe;border-right:1px solid var(--line);padding:12px 0 24px;overflow:auto;z-index:5;}
+  .menu-item,.submenu-item{min-height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 16px;color:#5a6070;font-size:13px;text-decoration:none;transition:all .15s ease;border-radius:0 4px 4px 0;margin-right:8px;}
+  .menu-item-left,.submenu-item-left{display:flex;align-items:center;gap:10px;}
+  .submenu-item:not(.submenu-child) .submenu-item-left::before{
+    content:"";width:13px;height:13px;border:1.5px solid #909399;border-radius:2.5px;
+    background:linear-gradient(#909399,#909399) 2.5px 3.5px/6.5px 1.5px no-repeat,
+      linear-gradient(#909399,#909399) 2.5px 7px/6.5px 1.5px no-repeat;
+    flex:none;opacity:.85;
+  }
+  .menu-icon{width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;position:relative;color:#909399;flex:none;}
+  .menu-icon::before{content:"⌂";font-size:14px;line-height:1;}
+  .submenu-item{padding-left:32px;position:relative;text-decoration:none;}
+  .submenu-item.active{color:var(--primary);background:linear-gradient(90deg,var(--primary-soft),transparent);font-weight:500;}
+  .submenu-item.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--primary),var(--primary-deep));border-radius:0 3px 3px 0;}
+  .submenu-child{padding-left:50px;font-size:12.5px;color:#8a94a6;}
+  .submenu-child.active{color:var(--primary);background:#f5f8ff;font-weight:500;}
+  .submenu-arrow{font-size:11px;color:#a4afbe;flex:none;}
+  .main{grid-column:2;padding:20px 24px;min-width:0;height:calc(100vh - var(--topbar-height));overflow:auto;}
+  .breadcrumb{color:var(--muted);font-size:13px;margin:0 0 16px 2px;letter-spacing:.3px;}
+  .breadcrumb span{color:#c8cdd6;margin:0 7px;}
+
+  /* ===== 详情页专用样式 ===== */
+  .detail-header{display:flex;align-items:center;gap:16px;margin-bottom:20px;}
+  .back-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 18px;border-radius:var(--radius-sm);border:1px solid var(--border);background:#fff;color:var(--text);cursor:pointer;font-weight:500;font-size:13.5px;transition:all .2s ease;text-decoration:none;}
+  .back-btn:hover{color:var(--primary);border-color:var(--primary);background:var(--primary-soft);}
+  .back-btn::before{content:"‹";font-size:20px;line-height:1;font-weight:700;}
+  .detail-title{font-size:20px;font-weight:700;color:var(--text);letter-spacing:.5px;}
+
+  .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:20px;align-items:start;}
+  .detail-left,.detail-right{min-width:0;}
+  .detail-right{position:sticky;top:0;}
+
+  /* 信息面板 */
+  .info-section{background:#fff;border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden;transition:box-shadow .2s;}
+  .info-section:hover{box-shadow:0 4px 16px rgba(0,0,0,.08);}
+  .section-header{height:48px;padding:0 20px;display:flex;align-items:center;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fafbfc,#fff);}
+  .section-header-title{font-size:15px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;}
+  .section-header-title::before{content:"";width:4px;height:16px;background:var(--primary);border-radius:2px;}
+  .section-body{padding:20px 24px;}
+
+  .info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;}
+  .device-info-grid{display:block;width:100%;}
+  .info-item{display:grid;gap:4px;min-width:0;}
+  .info-label{font-size:12.5px;color:var(--muted);white-space:nowrap;}
+  .info-value{font-size:13.5px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .device-list{width:100%;border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;background:#fff;}
+  .device-list table{width:100%;border-collapse:collapse;table-layout:fixed;}
+  .device-list th{height:44px;padding:0 16px;background:#fafbfc;color:var(--muted);font-size:13px;font-weight:500;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line-soft);}
+  .device-list th:last-child,.device-list td:last-child{border-right:none;}
+  .device-list td{height:48px;padding:0 16px;color:var(--text);font-size:13.5px;font-weight:600;text-align:center;border-right:1px solid var(--line-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  /* 检查项明细表格 */
+  .items-table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;}
+  .items-table thead th{height:44px;padding:0 16px;text-align:left;background:linear-gradient(180deg,#f8f9fc,#f0f3f7);color:#5a6070;font-size:13px;font-weight:600;border-bottom:1.5px solid var(--line);white-space:nowrap;}
+  .items-table thead th:not(:last-child){border-right:1px solid var(--line-soft);}
+  .items-table tbody td{padding:13px 16px;border-bottom:1px solid var(--line-soft);font-size:13.5px;vertical-align:middle;}
+  .items-table tbody td:not(:last-child){border-right:1px solid var(--line-soft);}
+  .items-table tbody tr:last-child td{border-bottom:none;}
+  .items-table tbody tr:hover td{background:transparent;}
+  .items-table tbody tr.items-category-row td{background:#fafbff;color:#2f3545;font-weight:700;}
+  .items-table tbody tr.items-category-row:hover td{background:#fafbff;}
+  .items-table tbody tr.items-category-row td .items-category-badge{display:inline-flex;align-items:center;gap:8px;}
+  .items-table tbody tr.items-category-row td .items-category-dot{width:8px;height:8px;border-radius:50%;background:var(--primary);}
+  .category-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:700;line-height:1;}
+  .category-cell{vertical-align:top;}
+
+  /* 状态标签 */
+  .status-tag{display:inline-flex;align-items:center;justify-content:center;min-width:68px;height:28px;padding:0 14px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.3px;}
+  .status-tag.passed{background:var(--success-soft);color:var(--success);border:1px solid rgba(18,183,106,.2);}
+  .status-tag.failed{background:var(--danger-soft);color:var(--danger);border:1px solid rgba(244,68,56,.2);}
+  .status-tag.pending{background:var(--primary-soft);color:var(--primary);border:1px solid rgba(47,84,235,.2);}
+  .status-tag.completed{background:var(--success-soft);color:var(--success);border:1px solid rgba(18,183,106,.2);}
+  .status-tag.overdue{background:var(--danger-soft);color:var(--danger);border:1px solid rgba(244,68,56,.2);}
+  .scheme-link{color:var(--primary);text-decoration:none;font-weight:600;}
+  .scheme-link:hover{text-decoration:underline;}
+
+  /* 结果小标签 */
+  .result-tag{display:inline-flex;align-items:center;min-width:52px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;}
+  .result-tag.normal{background:var(--success-soft);color:var(--success);}
+  .result-tag.abnormal{background:var(--danger-soft);color:var(--danger);}
+
+  .photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+  .photo-card{height:116px;border:1px dashed #cfd8e6;border-radius:var(--radius-md);background:linear-gradient(135deg,#f8fbff,#f2f5fa);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;position:relative;overflow:hidden;}
+  .photo-card::before{content:"";position:absolute;inset:18px 24px;border:1px solid rgba(47,84,235,.12);border-radius:var(--radius-sm);}
+  .photo-card.has-photo{border-style:solid;background:#f7fafc;color:#5a6070;}
+
+  /* 异常说明区域 */
+  .remark-box{background:var(--warn-soft);border:1px solid rgba(247,144,9,.15);border-radius:var(--radius-md);padding:16px 20px;font-size:13.5px;color:#7a5a08;line-height:1.75;}
+  .no-remark{text-align:center;color:var(--subtle);padding:20px;font-size:13px;}
+  .workflow-adapter{border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;background:#fff;}
+  .workflow-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#fafbfc;border-bottom:1px solid var(--line-soft);}
+  .workflow-title{font-size:14px;font-weight:700;color:var(--text);}
+  .workflow-badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .workflow-badge{height:24px;padding:0 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:600;display:inline-flex;align-items:center;}
+  .workflow-badge.muted{background:#f4f6f9;color:var(--muted);}
+  .workflow-timeline{padding:14px 16px 10px;}
+  .workflow-node{position:relative;display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;padding:0 0 16px 22px;}
+  .workflow-node:last-child{padding-bottom:4px;}
+  .workflow-node::before{content:"";position:absolute;left:7px;top:18px;bottom:-4px;width:1px;background:var(--line);}
+  .workflow-node:last-child::before{display:none;}
+  .workflow-dot{position:absolute;left:0;top:6px;width:15px;height:15px;border-radius:50%;border:3px solid #fff;background:var(--subtle);box-shadow:0 0 0 1px var(--line);}
+  .workflow-node.done .workflow-dot{background:var(--success);box-shadow:0 0 0 1px rgba(18,183,106,.28);}
+  .workflow-node.active .workflow-dot{background:var(--primary);box-shadow:0 0 0 4px rgba(47,84,235,.12);}
+  .workflow-node-time{font-size:12.5px;color:#7f8792;padding-top:5px;white-space:nowrap;line-height:1.45;}
+  .workflow-node-card{border:1px solid var(--line);border-radius:var(--radius-md);background:#fff;padding:10px 12px;display:grid;gap:6px;box-shadow:0 1px 6px rgba(10,37,84,.04);}
+  .workflow-node-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .workflow-node-title{font-size:13.5px;font-weight:700;color:var(--text);}
+  .workflow-node-status{font-size:12px;color:#7f8792;}
+  .workflow-node-person{font-size:12.5px;color:#5a6070;line-height:1.6;}
+  .workflow-node-comment{font-size:12.5px;color:#7f8792;line-height:1.65;background:#fafbfc;border-radius:var(--radius-sm);padding:7px 9px;}
+
+  @media (max-width: 1280px){:root{--sidebar-width:200px;}.detail-layout{grid-template-columns:1fr;}.detail-right{position:static;}.info-grid,.device-info-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media (max-width: 1080px){:root{--sidebar-width:188px;}.info-grid,.device-info-grid,.photo-grid{grid-template-columns:1fr;}.workflow-node{grid-template-columns:1fr;gap:6px;}.workflow-node-time{padding-top:0;}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="system-topbar">
+    <div class="brand-wrap"><div class="brand-mark">U</div><div class="brand-name">联投赛湾磷管平台</div></div>
+    <nav class="top-nav">
+      <div class="top-nav-item">工作台</div><div class="top-nav-item">迈灵大模型</div><div class="top-nav-item">安全管理</div>
+      <div class="top-nav-item">生产管理</div><div class="top-nav-item active">设备管理</div><div class="top-nav-item">胶带管理</div><div class="top-nav-item">矿山管理</div><div class="top-nav-item">系统管理</div>
+    </nav>
+    <div class="topbar-actions"><span class="avatar"></span><span>管理员</span></div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+  <a class="menu-item" href="./设备类型管理.html"><div class="menu-item-left"><span class="menu-icon"></span><span>设备管理</span></div><span>&#x2302;</span></a>
+  <a class="submenu-item" id="menu-type" href="./设备类型管理.html"><div class="submenu-item-left"><span>设备类型管理</span></div></a>
+  <a class="submenu-item" id="menu-ledger-parent" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>设备台账</span></div><span class="submenu-arrow">&#x2302;</span></a>
+  <a class="submenu-item submenu-child" id="menu-jd-ledger" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>机电设备台账</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-ts-ledger" href="./设备档案.html?ledger=ts"><div class="submenu-item-left"><span>特种设备台账</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-dq-ledger" href="./设备档案.html?ledger=dq"><div class="submenu-item-left"><span>电气设备台账</span></div></a>
+  <a class="submenu-item" id="menu-spot-parent" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检</span></div><span class="submenu-arrow">&#x2302;</span></a>
+  <a class="submenu-item submenu-child" id="menu-spot-scheme" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检方案</span></div></a>
+  <a class="submenu-item submenu-child active" id="menu-spot-record" href="./设备检查记录.html?record=spot"><div class="submenu-item-left"><span>设备点检记录</span></div></a>
+  <a class="submenu-item" id="menu-patrol-parent" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检</span></div><span class="submenu-arrow">&#x2302;</span></a>
+  <a class="submenu-item submenu-child" id="menu-patrol-scheme" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-patrol-record" href="./设备检查记录.html?record=patrol"><div class="submenu-item-left"><span>设备巡检记录</span></div></a>
+  <a class="submenu-item" id="menu-maintain-parent" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养</span></div><span class="submenu-arrow">&#x2302;</span></a>
+  <a class="submenu-item submenu-child" id="menu-maintain-scheme" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-maintain-record" href="./设备检查记录.html?record=maintain"><div class="submenu-item-left"><span>设备保养记录</span></div></a>
+  <a class="submenu-item" id="menu-repair" href="./设备维修记录.html"><div class="submenu-item-left"><span>设备维修记录</span></div></a>
+  <a class="submenu-item" id="menu-scrap" href="./设备报废记录.html"><div class="submenu-item-left"><span>设备报废记录</span></div></a>
+</aside>
+    <main class="main">
+      <!-- 面包屑 + 返回 -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+        <div class="breadcrumb" id="breadcrumb">设备管理 <span>›</span> 设备点检 <span>›</span> 设备点检记录 <span>›</span> 记录详情</div>
+        <a class="back-btn" id="backBtn" href="#">返回列表</a>
+      </div>
+
+      <div class="detail-layout">
+        <div class="detail-left">
+          <div class="info-section">
+            <div class="section-header">
+              <div class="section-header-title">工单信息</div>
+            </div>
+            <div class="section-body">
+              <div class="info-grid" id="workOrderInfo"></div>
+            </div>
+          </div>
+
+          <div class="info-section" id="deviceInfoSection" style="display:none;">
+            <div class="section-header">
+              <div class="section-header-title">设备信息</div>
+            </div>
+            <div class="section-body">
+              <div class="device-info-grid" id="deviceInfo"></div>
+            </div>
+          </div>
+
+          <div class="info-section" id="itemsSection">
+            <div class="section-header">
+              <div class="section-header-title" id="itemsSectionTitle">点检项目明细</div>
+            </div>
+            <div class="section-body" id="itemsBody"></div>
+          </div>
+
+          <div class="info-section">
+            <div class="section-header">
+              <div class="section-header-title" id="photoSectionTitle">点检照片</div>
+            </div>
+            <div class="section-body" id="photoBody"></div>
+          </div>
+
+          <div class="info-section" id="remarkSection" style="display:none;">
+            <div class="section-header">
+              <div class="section-header-title">异常说明</div>
+            </div>
+            <div class="section-body" id="remarkBody"></div>
+          </div>
+        </div>
+
+        <div class="detail-right">
+          <div class="info-section" id="workflowSection">
+            <div class="section-header">
+              <div class="section-header-title" id="workflowSectionTitle">点检记录流程</div>
+            </div>
+            <div class="section-body" id="workflowBody"></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+  // ========== 加载数据 ==========
+  function loadRecord() {
+    const raw = localStorage.getItem("device_check_record_detail_v1");
+    if (!raw) {
+      document.getElementById("workOrderInfo").innerHTML = '<div class="no-remark">未找到记录数据</div>';
+      return null;
+    }
+    try { return JSON.parse(raw); }
+    catch(e) {
+      document.getElementById("workOrderInfo").innerHTML = '<div class="no-remark">数据解析失败</div>';
+      return null;
+    }
+  }
+
+  function getStatusTag(status) {
+    const normalizedStatus = status === "passed" ? "completed" : (status === "failed" ? "overdue" : status);
+    const map = { completed:'已完成', overdue:'已逾期', pending:'待开始' };
+    return `<span class="status-tag ${normalizedStatus}">${map[normalizedStatus] || normalizedStatus || "-"}</span>`;
+  }
+
+  function getStatusText(status) {
+    const normalizedStatus = status === "passed" ? "completed" : (status === "failed" ? "overdue" : status);
+    const map = { completed:'已完成', overdue:'已逾期', pending:'待开始' };
+    return map[normalizedStatus] || normalizedStatus || "-";
+  }
+
+  function getResultTag(result) {
+    if (result === '正常' || result === 'normal') {
+      return '<span class="result-tag normal">正常</span>';
+    }
+    return '<span class="result-tag abnormal">异常</span>';
+  }
+
+  function getResponsiblePerson(record) {
+    const name = record.responsiblePerson || record.inspector || "张伟";
+    const contacts = {
+      "张伟": "13807192301",
+      "李四": "13807192302",
+      "王五": "13807192303",
+      "赵六": "13807192304",
+      "钱七": "13807192305",
+      "孙八": "13807192306",
+      "管理员": "13807192000"
+    };
+    const phone = String(record.responsiblePhone || contacts[name] || "13807192000").replace(/\D/g, "").slice(0, 11);
+    return { name: name, phone: phone };
+  }
+
+  function getDeviceStartDate(record) {
+    const map = {
+      "采煤台车": "2024-06-18",
+      "矿用运输车": "2023-11-02",
+      "主提升机": "2022-08-15",
+      "副井提升机": "2023-04-20",
+      "桥式起重机": "2021-12-09",
+      "主通风机": "2024-02-26",
+      "主排水泵": "2023-09-13",
+      "变电所主变": "2022-05-30",
+      "皮带输送机": "2024-01-10"
+    };
+    return record.deviceStartDate || map[record.deviceName] || "2024-01-01";
+  }
+
+  function formatActualTime(record) {
+    return record.actualTime ? record.actualTime.replace("T", " ").substring(0, 16) : "-";
+  }
+
+  function parsePlanTime(record) {
+    if (!record.planTime) return null;
+    const normalized = String(record.planTime).replace(" ", "T");
+    const d = new Date(normalized);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
+  function getWorkflowRuntimeState(record) {
+    const completed = record.status === "completed" || record.status === "passed";
+    if (completed) return { key: "completed", badge: "已完成", executeStatus: "已完成", executeClass: "done", executeTime: formatActualTime(record), executeComment: "已登记执行项目明细和执行结果。" };
+    if (record.status === "overdue" || record.status === "failed") {
+      return { key: "overdue", badge: "已逾期", executeStatus: "待补检", executeClass: "active", executeTime: "-", executeComment: "计划时间已过，等待执行人补充完成检查并提交结果。" };
+    }
+    const planDate = parsePlanTime(record);
+    if (planDate && planDate > new Date()) {
+      return { key: "not-started", badge: "未到时间", executeStatus: "未到时间", executeClass: "", executeTime: record.planTime || "-", executeComment: "尚未到计划执行时间，流程已按计划生成，等待到时开始执行。" };
+    }
+    return { key: "checking", badge: "检查中", executeStatus: "检查中", executeClass: "active", executeTime: record.planTime || "-", executeComment: "已到计划执行时间，执行人正在进行现场检查，尚未提交结果。" };
+  }
+
+  function infoItem(label, value) {
+    return `<div class="info-item"><div class="info-label">${label}</div><div class="info-value" title="${value || "-"}">${value || "-"}</div></div>`;
+  }
+
+  function getRecordSchemeLink(record) {
+    const kind = record.schemeKind || ((record.schemeName || "").includes("巡检") ? "patrol" : ((record.schemeName || "").includes("保养") ? "maintain" : "spot"));
+    const params = new URLSearchParams({ scheme: kind, schemeName: record.schemeName || "" });
+    if (record.schemeId) params.set("schemeId", record.schemeId);
+    return `./设备检查方案.html?${params.toString()}`;
+  }
+
+  function getRecordKind(record) {
+    return record.schemeKind || ((record.schemeName || "").includes("巡检") ? "patrol" : ((record.schemeName || "").includes("保养") ? "maintain" : "spot"));
+  }
+
+  function findSchemeByRecord(record) {
+    try {
+      const schemes = JSON.parse(localStorage.getItem("device_scheme_records_v2") || "[]");
+      return schemes.find(function(item) {
+        if (record.schemeId && String(item.id) === String(record.schemeId)) return true;
+        return item.name === record.schemeName && item.kind === getRecordKind(record);
+      }) || null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function getRecordLabels(record) {
+    const kind = getRecordKind(record);
+    const map = {
+      spot: { parent: "设备点检", page: "设备点检记录", detail: "点检记录详情", action: "点检", scheme: "点检方案", person: "点检责任人", workflowCode: "equipment-spot-record" },
+      patrol: { parent: "设备巡检", page: "设备巡检记录", detail: "巡检记录详情", action: "巡检", scheme: "巡检方案", person: "巡检责任人", workflowCode: "equipment-patrol-record" },
+      maintain: { parent: "设备保养", page: "设备保养记录", detail: "保养记录详情", action: "保养", scheme: "保养方案", person: "保养责任人", workflowCode: "equipment-maintain-record" }
+    };
+    return map[kind] || map.spot;
+  }
+
+  function syncMenuActive(record) {
+    const kind = getRecordKind(record);
+    ["spot", "patrol", "maintain"].forEach(function(item) {
+      const parent = document.getElementById(`menu-${item}-parent`);
+      const recordLink = document.getElementById(`menu-${item}-record`);
+      if (parent) parent.classList.toggle("active", item === kind);
+      if (recordLink) recordLink.classList.toggle("active", item === kind);
+    });
+  }
+
+  function getDeviceCode(record) {
+    return record.deviceCode || record.code || record.deviceNo || record.deviceId || "-";
+  }
+
+  function loadDevices() {
+    try {
+      const raw = localStorage.getItem("device_archive_records_v2") || localStorage.getItem("device_archive_records_v1") || "[]";
+      const list = JSON.parse(raw);
+      return Array.isArray(list) ? list : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function getDeviceById(id) {
+    const list = loadDevices();
+    return list.find(function(item) { return String(item.id) === String(id); }) || null;
+  }
+
+  function getDeviceLocationText(device) {
+    if (!device) return "-";
+    if (device.movable === "是") return device.location || device.installSite || device.area || "-";
+    return device.installSite || device.area || device.location || "-";
+  }
+
+  function getNextActionDate(device, record) {
+    const kind = getRecordKind(record);
+    const schemeList = (function() {
+      try { return JSON.parse(localStorage.getItem("device_scheme_records_v2") || "[]"); } catch (error) { return []; }
+    })();
+    if (!device) {
+      const scheme = findSchemeByRecord(record);
+      if (kind === "maintain") return (scheme && scheme.maintainNextDate) ? scheme.maintainNextDate : "-";
+      if (kind === "spot") return (scheme && scheme.spotNextDate) ? scheme.spotNextDate : "-";
+      return (scheme && scheme.patrolNextDate) ? scheme.patrolNextDate : "-";
+    }
+    if (kind === "maintain") {
+      if (device.maintainNextDate) return device.maintainNextDate;
+      const linked = schemeList.find(function(s) { return String(s.id) === String(device.maintainSchemeId) && s.kind === "maintain"; }) || null;
+      return (linked && linked.maintainNextDate) ? linked.maintainNextDate : "-";
+    }
+    if (kind === "spot") {
+      if (device.spotNextDate) return device.spotNextDate;
+      const linked = schemeList.find(function(s) { return String(s.id) === String(device.spotSchemeId) && s.kind === "spot"; }) || null;
+      return (linked && linked.spotNextDate) ? linked.spotNextDate : "-";
+    }
+    const scheme = findSchemeByRecord(record);
+    return (scheme && scheme.patrolNextDate) ? scheme.patrolNextDate : "-";
+  }
+
+  function renderDeviceList(record) {
+    const labels = getRecordLabels(record);
+    const kind = getRecordKind(record);
+    const scheme = kind === "patrol" ? findSchemeByRecord(record) : null;
+    const ids = kind === "patrol"
+      ? ((record && Array.isArray(record.deviceIds) ? record.deviceIds : (scheme && Array.isArray(scheme.relatedDeviceIds) ? scheme.relatedDeviceIds : [])).map(String))
+      : [String(record.deviceId || "")].filter(Boolean);
+    const uniqueIds = Array.from(new Set(ids));
+    const colCount = 5;
+    if (!uniqueIds.length) {
+      return `<div class="no-remark">未找到关联设备信息。</div>`;
+    }
+    return `<table class="items-table">
+      <thead>
+        <tr>
+          <th style="width:22%;">设备分类</th>
+          <th style="width:20%;">设备名称</th>
+          <th style="width:18%;">设备编号</th>
+          <th style="width:24%;">设备位置</th>
+          <th>下次${labels.action}时间</th>
+        </tr>
+      </thead>
+      <tbody>${uniqueIds.map(function(id) {
+        const d = getDeviceById(id) || null;
+        const categoryText = d ? ((d.major || "-") + " / " + (d.type || "-")) : ((record.deviceMajor || "-") + " / " + (record.deviceType || "-"));
+        const nameText = d ? (d.name || "-") : (record.deviceName || "-");
+        const codeText = d ? (d.code || "-") : (record.deviceCode || record.code || "-");
+        const locationText = getDeviceLocationText(d);
+        const nextText = getNextActionDate(d, record);
+        return `<tr>
+          <td style="color:var(--muted);">${categoryText}</td>
+          <td style="font-weight:600;">${nameText}</td>
+          <td style="color:var(--muted);">${codeText}</td>
+          <td style="color:var(--muted);">${locationText}</td>
+          <td style="color:var(--muted);">${nextText}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="${colCount}" class="no-remark">暂无设备信息</td></tr>`}</tbody>
+    </table>`;
+  }
+
+  function renderPhotos(record) {
+    const labels = getRecordLabels(record);
+    const photos = Array.isArray(record.photos) && record.photos.length ? record.photos : [
+      { name: "设备整体照片" },
+      { name: "关键部位照片" },
+      { name: "异常/结果照片" }
+    ];
+    document.getElementById("photoBody").innerHTML = `<div class="photo-grid">${photos.map(function(photo) {
+      if (photo.url) {
+        return `<div class="photo-card has-photo"><img src="${photo.url}" alt="${photo.name || labels.action + "照片"}" style="width:100%;height:100%;object-fit:cover;"></div>`;
+      }
+      return `<div class="photo-card">${photo.name || labels.action + "照片"}</div>`;
+    }).join("")}</div>`;
+  }
+
+  function renderWorkflow(record) {
+    const labels = getRecordLabels(record);
+    const hasAbnormal = (record.items || []).some(item => item.result === "异常" || item.result === "abnormal") || !!(record.remark && record.remark.trim());
+    const runtimeState = getWorkflowRuntimeState(record);
+    const completed = runtimeState.key === "completed";
+    const workflowStatus = completed ? (hasAbnormal ? "待复核" : "已归档") : runtimeState.badge;
+    const responsible = getResponsiblePerson(record);
+    const startedAt = record.workflowStartTime || record.planTime || formatActualTime(record);
+    const checkedAt = runtimeState.executeTime;
+    const executeTitle = runtimeState.key === "not-started" ? `${labels.action}待开始` : `${labels.action}执行`;
+    document.getElementById("workflowBody").innerHTML = `
+      <div class="workflow-adapter" data-workflow-form-code="${labels.workflowCode}" data-business-id="${record.id || ""}">
+        <div class="workflow-top">
+          <div class="workflow-title">${labels.action}记录流程</div>
+          <div class="workflow-badges">
+            <span class="workflow-badge">${workflowStatus}</span>
+          </div>
+        </div>
+        <div class="workflow-timeline">
+          <div class="workflow-node done">
+            <span class="workflow-dot"></span>
+            <div class="workflow-node-time">${startedAt || "-"}</div>
+            <div class="workflow-node-card">
+              <div class="workflow-node-head"><div class="workflow-node-title">系统自动发起</div><div class="workflow-node-status">已发起</div></div>
+              <div class="workflow-node-person">发起方式：按设备${labels.action}计划自动生成</div>
+              <div class="workflow-node-comment">系统根据设备、方案和计划时间生成记录流程，等待${labels.action}执行结果。</div>
+            </div>
+          </div>
+          <div class="workflow-node ${runtimeState.executeClass}">
+            <span class="workflow-dot"></span>
+            <div class="workflow-node-time">${checkedAt}</div>
+            <div class="workflow-node-card">
+              <div class="workflow-node-head"><div class="workflow-node-title">${executeTitle}</div><div class="workflow-node-status">${runtimeState.executeStatus}</div></div>
+              <div class="workflow-node-person">执行人：${record.inspector || "-"}</div>
+              <div class="workflow-node-comment">${completed ? `已登记${labels.action}项目明细和执行结果。` : runtimeState.executeComment}</div>
+            </div>
+          </div>
+          <div class="workflow-node ${completed ? (hasAbnormal ? "active" : "done") : ""}">
+            <span class="workflow-dot"></span>
+            <div class="workflow-node-time">${completed ? "待处理" : "-"}</div>
+            <div class="workflow-node-card">
+              <div class="workflow-node-head"><div class="workflow-node-title">责任人确认</div><div class="workflow-node-status">${completed ? (hasAbnormal ? "待确认" : "已确认") : "未到达"}</div></div>
+              <div class="workflow-node-person">责任人：${responsible.name} / ${responsible.phone}</div>
+              <div class="workflow-node-comment">确认${labels.action}记录、异常项和后续处理方式。</div>
+            </div>
+          </div>
+          <div class="workflow-node ${completed && !hasAbnormal ? "done" : ""}">
+            <span class="workflow-dot"></span>
+            <div class="workflow-node-time">${completed && !hasAbnormal ? "自动归档" : "-"}</div>
+            <div class="workflow-node-card">
+              <div class="workflow-node-head"><div class="workflow-node-title">流程归档</div><div class="workflow-node-status">${completed && !hasAbnormal ? "已归档" : "未到达"}</div></div>
+              <div class="workflow-node-person">处理方式：${hasAbnormal ? "异常记录需复核后归档" : "正常记录自动归档"}</div>
+              <div class="workflow-node-comment">流程结束后形成处理意见和附件记录。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ========== 渲染页面 ==========
+  function renderDetail() {
+    const r = loadRecord();
+    if (!r) return;
+    const labels = getRecordLabels(r);
+    const kind = getRecordKind(r);
+    syncMenuActive(r);
+
+    // 标题
+    document.title = `${r.deviceName || ''} - ${labels.detail}`;
+    document.getElementById("breadcrumb").innerHTML =
+      `设备管理 <span>›</span> ${labels.parent} <span>›</span> ${labels.page} <span>›</span> 记录详情`;
+
+    // 返回按钮
+    document.getElementById("backBtn").href =
+      `./设备检查记录.html?record=${kind}`;
+
+    const responsible = getResponsiblePerson(r);
+    document.getElementById("workOrderInfo").innerHTML = [
+      infoItem(`${labels.action}状态`, getStatusText(r.status)),
+      `<div class="info-item"><div class="info-label">关联${labels.scheme}</div><div class="info-value"><a class="scheme-link" href="${getRecordSchemeLink(r)}" target="_blank">${r.schemeName || "-"}</a></div></div>`,
+      infoItem(labels.person, r.inspector || "-"),
+      infoItem(`计划${labels.action}时间`, r.planTime || "-"),
+      infoItem(`实际${labels.action}完成时间`, formatActualTime(r))
+    ].join("");
+    document.getElementById("itemsSectionTitle").textContent = `${labels.action}项目明细`;
+    document.getElementById("photoSectionTitle").textContent = `${labels.action}照片`;
+    const workflowSectionTitle = document.getElementById("workflowSectionTitle");
+    if (workflowSectionTitle) workflowSectionTitle.textContent = `${labels.action}记录流程`;
+
+    const deviceInfoSection = document.getElementById("deviceInfoSection");
+    deviceInfoSection.style.display = "";
+    document.getElementById("deviceInfo").innerHTML = renderDeviceList(r);
+
+    // 检查项明细
+    const items = r.items || [];
+    const section = document.getElementById("itemsSection");
+    const body = document.getElementById("itemsBody");
+    const isCompleted = r.status === "completed" || r.status === "passed";
+
+    if (!items.length) {
+      body.innerHTML = `<div class="no-remark">本次${labels.action}未登记检查项目明细。</div>`;
+    } else {
+      const normalizedItems = items.map(function(it) {
+        const categoryText = String(it.categoryName || it.category || it.categoryKey || "").trim() || "其他";
+        return { ...it, __categoryText: categoryText };
+      });
+      const groupOrder = [];
+      const groupMap = {};
+      normalizedItems.forEach(function(it) {
+        const key = String(it.__categoryText || "其他");
+        if (!groupMap[key]) {
+          groupMap[key] = { key: key, name: it.__categoryText || "其他", items: [] };
+          groupOrder.push(key);
+        }
+        groupMap[key].items.push(it);
+      });
+      const categoryHead = kind === "maintain" ? "保养分类" : "检查分类";
+      const itemHead = kind === "maintain" ? "保养项目" : "检查项目";
+      const resultHead = kind === "maintain" ? "完成情况" : "检查结果";
+      body.innerHTML = `<table class="items-table">
+        <thead>
+          <tr>
+            <th style="width:26%;">${categoryHead}</th>
+            <th style="width:${isCompleted ? "50%" : "74%"};">${itemHead}</th>
+            ${isCompleted ? `<th style="width:120px;">${resultHead}</th>` : `<th style="width:120px;">${resultHead}</th>`}
+          </tr>
+        </thead>
+        <tbody>${groupOrder.flatMap(function(key) {
+          const group = groupMap[key];
+          const rowspan = group.items.length || 1;
+          return group.items.map(function(it, idx) {
+            const resultText = it.result ? getResultTag(it.result) : "-";
+            const itemText = kind === "maintain" ? (it.name || "待补充") : (it.method || it.name || "待补充");
+            const categoryCell = idx === 0
+              ? `<td class="category-cell" rowspan="${rowspan}"><span class="category-pill">${group.name || "其他"}</span></td>`
+              : "";
+            return `<tr>
+              ${categoryCell}
+              <td>${itemText}</td>
+              <td>${resultText}</td>
+            </tr>`;
+          });
+        }).join("")}</tbody>
+      </table>`;
+    }
+
+    renderPhotos(r);
+
+    renderWorkflow(r);
+
+    // 异常说明
+    const remarkSection = document.getElementById("remarkSection");
+    const remarkBody = document.getElementById("remarkBody");
+    remarkSection.style.display = 'none';
+    remarkBody.innerHTML = "";
+    if (isCompleted && r.remark && r.remark.trim()) {
+      remarkSection.style.display = '';
+      remarkBody.innerHTML = `<div class="remark-box">${r.remark}</div>`;
+    }
+  }
+
+  renderDetail();
+</script>
+</body>
+</html>

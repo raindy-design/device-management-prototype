@@ -1,0 +1,4380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设备档案</title>
+<style>
+  :root {
+    --bg: #eeeef0;
+    --surface: #fff;
+    --line: #e7e8eb;
+    --border: #dcdde1;
+    --text: #242424;
+    --muted: #6f7686;
+    --primary: #165dff;
+    --primary-soft: #eff4ff;
+    --navy: #003c8d;
+    --radius: 4px;
+    --sidebar-width: 220px;
+    --topbar-height: 72px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.04);
+    --popup-shadow: 0 6px 30px 5px rgba(0,0,0,0.05), 0 16px 24px 2px rgba(0,0,0,0.04), 0 8px 10px -5px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "SourceHanSansCN-Regular","Helvetica Neue","Helvetica","DIN-Medium","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height:22px; }
+  button,input,select,textarea { font: inherit; }
+  .app-shell { height: 100vh; overflow: hidden; }
+  .system-topbar {
+    height: var(--topbar-height);
+    background: var(--navy);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px 0 16px;
+    box-shadow: var(--shadow);
+  }
+  .brand-wrap { display:flex; align-items:center; gap:12px; min-width:255px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 4px; background: #fff; color: #1f3b71;
+    font-size: 18px; font-weight: 700; line-height: 32px; text-align: center;
+  }
+  .brand-name { font-size:16px; font-weight:700; }
+  .top-nav { display:flex; align-items:stretch; gap:2px; height:100%; flex:1; justify-content:center; }
+  .top-nav-item { min-width:100px; padding:0 16px; display:flex; align-items:center; justify-content:center; font-size:13px; color:rgba(255,255,255,0.92); }
+  .top-nav-item.active { background: var(--primary); font-weight:600; }
+  .topbar-actions { min-width:220px; display:flex; justify-content:flex-end; align-items:center; gap:14px; font-size:12px; }
+  .avatar { width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#dde9ff,#f7fbff); border:1px solid rgba(255,255,255,0.55); }
+  .layout { display:grid; grid-template-columns: var(--sidebar-width) 1fr; height: calc(100vh - var(--topbar-height)); overflow:hidden; }
+  .sidebar { position:fixed; left:0; top:var(--topbar-height); bottom:0; width:var(--sidebar-width); background:#f7fbfe; border-right:1px solid var(--border); padding:10px 0 24px; overflow:auto; z-index:5; }
+  .menu-item,.submenu-item {
+    min-height:38px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 14px 0 16px; color:#606266; font-size:13px; text-decoration:none;
+  }
+  .menu-item-left,.submenu-item-left { display:flex; align-items:center; gap:10px; }
+  .submenu-item:not(.submenu-child) .submenu-item-left::before {
+    content:"";
+    width:12px;
+    height:12px;
+    border:1px solid #606266;
+    border-radius:2px;
+    background:
+      linear-gradient(#606266,#606266) 2px 3px/6px 1px no-repeat,
+      linear-gradient(#606266,#606266) 2px 6px/6px 1px no-repeat;
+    flex:none;
+    opacity:.9;
+  }
+  .menu-icon { width:14px; height:14px; display:inline-flex; align-items:center; justify-content:center; position:relative; color:#606266; flex:none; }
+  .menu-icon::before { content:"⌂"; font-size:14px; line-height:1; }
+  .submenu-item { padding-left:32px; position:relative; text-decoration:none; }
+  .submenu-item.active { color:var(--primary); background:#edf3ff; }
+  .submenu-item.active::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--primary); }
+  .submenu-child { padding-left:50px; font-size:12px; color:#6b7280; }
+  .submenu-child.active { color:var(--primary); background:#f5f8ff; }
+  .submenu-arrow { font-size:12px; color:#606266; flex:none; }
+  .main { grid-column:2; padding:24px; min-width: 1280px; height:calc(100vh - var(--topbar-height)); overflow:auto; }
+  .breadcrumb { color:var(--muted); font-size:13px; margin:0 0 12px 2px; }
+  .breadcrumb span { color:#c0c4cc; margin:0 6px; }
+  .panel { background:#fff; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); }
+  .filter-panel { padding:16px 18px; margin-bottom:14px; }
+  .filter-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .filter-field { display:flex; align-items:center; gap:10px; }
+  .filter-label { color:#606266; font-size:13px; white-space:nowrap; }
+  .field-control,.field-control-sm {
+    height:32px; border:1px solid var(--border); border-radius:4px; background:#fff; color:#424a57; outline:none; padding:0 12px;
+  }
+  .field-control { width:180px; }
+  .field-control-sm { width:140px; }
+  .btn {
+    height:32px; padding:0 14px; border-radius:4px; border:1px solid transparent; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;
+  }
+  .btn-primary { background:var(--primary); border-color:var(--primary); color:#fff; }
+  .btn-primary:hover { background:#3975ff; border-color:#3975ff; }
+  .btn-danger { background:#f04438; border-color:#f04438; color:#fff; }
+  .btn-danger:hover { background:#ff4d4f; border-color:#ff4d4f; }
+  .btn-default { background:#fff; border-color:var(--border); color:#424a57; }
+  .btn.btn-default { padding-left:12px; padding-right:12px; }
+  .btn-default:hover { color:var(--primary); border-color:var(--primary); background:var(--primary-soft); }
+  .content-panel { overflow:hidden; }
+  .toolbar {
+    display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px 0;
+  }
+  .toolbar-left,.toolbar-right { display:flex; align-items:center; gap:10px; }
+  .icon-toggle {
+    width:30px; height:30px; border:1px solid #dcdfe6; border-radius:4px; background:#fff; cursor:pointer;
+    display:grid; place-items:center; color:#606266;
+  }
+  .icon-toggle.active { color:var(--primary); border-color:var(--primary); background:#eef3ff; }
+  .mini-grid,.mini-list { width:14px; height:14px; position:relative; }
+  .mini-grid::before,.mini-grid::after,.mini-list::before,.mini-list::after { content:""; position:absolute; }
+  .mini-grid::before {
+    inset:0;
+    background:
+      linear-gradient(#606266,#606266) left top/5px 5px no-repeat,
+      linear-gradient(#606266,#606266) right top/5px 5px no-repeat,
+      linear-gradient(#606266,#606266) left bottom/5px 5px no-repeat,
+      linear-gradient(#606266,#606266) right bottom/5px 5px no-repeat;
+  }
+  .mini-list::before {
+    inset:1px 0;
+    background:
+      linear-gradient(#606266,#606266) left 1px top 1px/14px 2px no-repeat,
+      linear-gradient(#606266,#606266) left 1px center/14px 2px no-repeat,
+      linear-gradient(#606266,#606266) left 1px bottom 1px/14px 2px no-repeat;
+  }
+  .table-wrap { margin-top:14px; border-top:1px solid var(--line); overflow:hidden; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  thead th {
+    height:42px; padding:0 10px; text-align:center; background:#fafafa; color:#606266; font-size:13px; font-weight:600; border-bottom:1px solid var(--line);
+  }
+  tbody td {
+    height:50px; padding:0 12px; text-align:center; color:#303133; border-bottom:1px solid var(--line); vertical-align:middle;
+  }
+  tbody tr:hover td { background:#fafcff; }
+  .status-pill,.type-pill {
+    display:inline-flex; align-items:center; justify-content:center; min-width:72px; max-width:140px; height:24px; padding:0 10px; border-radius:999px; font-size:11px; border:1px solid transparent; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .status-pill.running { background:#f6ffed; color:#389e0d; border-color:#b7eb8f; }
+  .status-pill.maintain { background:#fff7e8; color:#d46b08; border-color:#ffd591; }
+  .status-pill.repair { background:#fff1f0; color:#cf1322; border-color:#ffccc7; }
+  .status-pill.scrap { background:#f4f4f5; color:#606266; border-color:#e4e7ed; }
+  .status-pill.ready { background:#eef4ff; color:#2f54eb; border-color:#adc6ff; }
+  .type-pill { background:#f4f4f5; color:#606266; border-color:#e4e7ed; }
+  .table-link { color:var(--primary); text-decoration:none; margin:0 6px; font-size:13px; }
+  .table-link.danger { color:#f04438; }
+  .action-links { display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; gap:6px; }
+  .action-separator { color:#dcdfe6; font-size:12px; }
+  .selection-info { color:#606266; font-size:13px; }
+  .selection-info strong { color:var(--primary); font-weight:600; margin:0 2px; }
+  .row-check,.select-all-check,.card-check { width:14px; height:14px; accent-color: var(--primary); cursor:pointer; }
+  .card-grid {
+    padding:22px 18px 16px;
+    display:grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-width:1080px;
+    gap:20px;
+    background:#fff;
+  }
+  .device-card {
+    border:1px solid #dfe8f5;
+    border-radius:16px;
+    background:linear-gradient(180deg,#ffffff 0%, #fbfdff 100%);
+    min-height:238px;
+    position:relative;
+    padding:18px 18px 16px;
+    box-shadow:0 10px 30px rgba(31,71,136,.08);
+    overflow:hidden;
+    transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .device-card:hover {
+    transform:translateY(-3px);
+    box-shadow:0 16px 34px rgba(31,71,136,.12);
+  }
+  .device-card::before {
+    content:"";
+    position:absolute;
+    inset:0 auto auto 0;
+    width:100%;
+    height:5px;
+    background:#dbe7ff;
+  }
+  .card-check {
+    position:absolute;
+    top:18px;
+    right:18px;
+    z-index:2;
+  }
+  .device-card.blue { border-color:#adc6ff; }
+  .device-card.orange { border-color:#ffd591; }
+  .device-card.red { border-color:#ffccc7; }
+  .device-card.gray { border-color:#d9d9d9; }
+  .device-card.green { border-color:#b7eb8f; }
+  .device-card.blue::before { background:linear-gradient(90deg,#2f54eb,#6ea8ff); }
+  .device-card.orange::before { background:linear-gradient(90deg,#fa8c16,#ffd591); }
+  .device-card.red::before { background:linear-gradient(90deg,#f04438,#ff7875); }
+  .device-card.gray::before { background:linear-gradient(90deg,#8c8c8c,#d9d9d9); }
+  .device-card.green::before { background:linear-gradient(90deg,#52c41a,#95de64); }
+  .device-card-head {
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    padding-right:28px;
+    margin-bottom:14px;
+  }
+  .device-card-title {
+    min-width:0;
+    display:grid;
+    gap:6px;
+  }
+  .device-card-title strong {
+    font-size:18px;
+    line-height:1.2;
+    color:#1f2d3d;
+    font-weight:700;
+    display:block;
+    max-width:100%;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .device-card-title span {
+    font-size:12px;
+    color:#8a94a6;
+    letter-spacing:.2px;
+  }
+  .device-card-tags {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+  .device-card-body {
+    display:grid;
+    grid-template-columns:132px 1fr;
+    gap:16px;
+    align-items:start;
+  }
+  .device-thumb {
+    width:132px;
+    height:112px;
+    border:1px solid #e4ebf5;
+    border-radius:14px;
+    display:grid;
+    place-items:center;
+    color:#bfbfbf;
+    font-size:20px;
+    overflow:hidden;
+    background:#eef2f7;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .device-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .device-thumb.auto {
+    position:relative;
+    align-items:end;
+    justify-items:start;
+    padding:10px 8px;
+    color:#fff;
+    font-size:12px;
+    font-weight:600;
+    line-height:16px;
+    text-shadow:0 1px 2px rgba(0,0,0,.24);
+  }
+  .device-thumb.auto::before,
+  .device-thumb.auto::after {
+    content:"";
+    position:absolute;
+    border-radius:999px;
+    opacity:.28;
+    pointer-events:none;
+  }
+  .device-thumb.auto::before { width:64px; height:64px; right:-8px; top:-10px; background:rgba(255,255,255,.45); }
+  .device-thumb.auto::after { width:44px; height:44px; left:-10px; bottom:-8px; background:rgba(255,255,255,.25); }
+  .device-thumb.auto span { position:relative; z-index:1; }
+  .device-thumb.transport { background:linear-gradient(135deg,#2f54eb,#6ea8ff); }
+  .device-thumb.excavate { background:linear-gradient(135deg,#d48806,#ffd666); }
+  .device-thumb.lift { background:linear-gradient(135deg,#13a8a8,#5cdbd3); }
+  .device-thumb.special { background:linear-gradient(135deg,#7cb305,#bae637); }
+  .device-thumb.electrical { background:linear-gradient(135deg,#722ed1,#b37feb); }
+  .device-thumb.default { background:linear-gradient(135deg,#6b7280,#cbd5e1); }
+  .device-meta {
+    min-width:0;
+    display:grid;
+    gap:12px;
+    align-content:start;
+  }
+  .device-meta-grid {
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:10px 12px;
+  }
+  .device-meta-item {
+    min-width:0;
+    padding:10px 12px;
+    border-radius:10px;
+    background:#f7faff;
+    border:1px solid #edf2fb;
+  }
+  .device-meta-item label {
+    display:block;
+    margin-bottom:4px;
+    font-size:12px;
+    color:#8b95a7;
+  }
+  .device-meta-item strong {
+    display:block;
+    color:#2f3a4d;
+    font-weight:600;
+    font-size:14px;
+    line-height:1.35;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .device-card-footer {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    padding-top:4px;
+  }
+  .device-usage-chip {
+    display:inline-flex;
+    align-items:center;
+    height:28px;
+    padding:0 12px;
+    border-radius:999px;
+    background:#eef4ff;
+    color:#2f54eb;
+    font-size:12px;
+    font-weight:600;
+  }
+  .device-card-actions {
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+  .device-card-actions .table-link {
+    margin:0;
+    font-size:13px;
+  }
+  .pagination {
+    display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px 16px; color:#606266; font-size:13px; border-top:1px solid var(--line);
+  }
+  .pagination-right { display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
+  .pagination-pages,.pagination-jump { display:flex; align-items:center; gap:8px; }
+  .page-size { width:92px; height:28px; border:1px solid #dcdfe6; border-radius:4px; }
+  .pager-btn,.pager-num {
+    min-width:30px; height:28px; border:1px solid #dcdfe6; background:#fff; color:#4b5a70; border-radius:2px;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .pager-num.active { background:var(--primary); border-color:var(--primary); color:#fff; }
+  .pager-btn:disabled { color:#b6bfcb; background:#f7f8fa; }
+  .page-jump { width:52px; height:28px; border:1px solid #dcdfe6; border-radius:4px; text-align:center; }
+  .empty-state { padding:72px 20px; text-align:center; color:#8e9aae; display:none; }
+  .modal-overlay {
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.45);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:30;
+  }
+  .modal-overlay.active { display:flex; }
+  .modal {
+    width:520px;
+    max-width:calc(100vw - 40px);
+    background:#fff;
+    border-radius:12px;
+    box-shadow:0 20px 60px rgba(13,42,84,.24);
+    overflow:hidden;
+  }
+  .modal.device-form-modal {
+    width:min(1220px, calc(100vw - 48px));
+    max-width:none;
+    height:100vh;
+    border-radius:0;
+  }
+  .modal.import-confirm-modal {
+    width:min(1320px, calc(100vw - 48px));
+    max-width:none;
+  }
+  .modal.import-upload-modal {
+    width:620px;
+  }
+  .modal-header {
+    height:52px;
+    padding:0 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1px solid #e7edf5;
+  }
+  .modal-title { font-size:16px; font-weight:600; }
+  .modal-close {
+    border:none;
+    background:transparent;
+    font-size:24px;
+    color:#7d8aa0;
+    cursor:pointer;
+    line-height:1;
+  }
+  .modal-body { padding:18px; display:grid; gap:14px; }
+  #deviceModal {
+    position:fixed;
+    top:var(--topbar-height);
+    left:var(--sidebar-width);
+    right:0;
+    bottom:0;
+    display:none;
+    background:var(--bg);
+    padding:24px;
+    z-index:40;
+  }
+  #deviceModal.active { display:block; }
+  #deviceModal .modal.device-form-modal {
+    width:100%;
+    height:100%;
+    border-radius:4px;
+    box-shadow:var(--shadow);
+  }
+  #deviceModal .modal-body {
+    height:calc(100% - 106px);
+    padding:20px 24px;
+    overflow:auto;
+    display:flex;
+    flex-direction:column;
+    gap:0;
+  }
+  .device-modal-tabs {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    align-items:center;
+    gap:0;
+    min-height:44px;
+    height:auto;
+    margin-bottom:18px;
+    border-bottom:1px solid #e7edf5;
+    flex:0 0 auto;
+  }
+  .device-modal-tab {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    height:auto;
+    padding:8px 10px;
+    border:none;
+    border-bottom:2px solid transparent;
+    background:#fff;
+    color:#606266;
+    cursor:pointer;
+    font-weight:400;
+    font-size:13px;
+    line-height:16px;
+    position:relative;
+    appearance:none;
+    -webkit-appearance:none;
+    box-shadow:none;
+    outline:none;
+    text-align:center;
+    word-break:break-all;
+  }
+  .device-modal-tab::after {
+    display:none;
+  }
+  .device-modal-tab:hover {
+    color:#3b4554;
+  }
+  .device-modal-tab.active {
+    color:var(--primary);
+    border-bottom-color:var(--primary);
+  }
+  .device-modal-pane {
+    display:none;
+    flex:1 1 auto;
+    min-height:0;
+  }
+  .device-modal-pane.active {
+    display:block;
+  }
+  .modal-row { display:grid; grid-template-columns:94px 1fr; gap:10px; align-items:start; }
+  .modal-row label { padding-top:6px; text-align:right; color:#334155; }
+  .modal-row input,.modal-row select,.modal-row textarea {
+    width:100%; border:1px solid #d8e0ea; border-radius:4px; outline:none; padding:0 12px; color:#303133;
+  }
+  .modal-row input,.modal-row select { height:32px; background:#f8fafc; }
+  .modal-row textarea { min-height:90px; resize:vertical; padding-top:8px; padding-bottom:8px; }
+  .required { color:#ff4d4f; margin-right:4px; }
+  .modal-footer {
+    padding:14px 18px;
+    border-top:1px solid #e7edf5;
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+  }
+  .import-confirm-body {
+    padding:0;
+    display:block;
+  }
+  .import-confirm-tabs {
+    display:flex;
+    align-items:center;
+    gap:0;
+    padding:0 18px;
+    border-bottom:1px solid #e7edf5;
+    background:#fff;
+  }
+  .import-confirm-tab {
+    height:52px;
+    padding:0 12px;
+    border:none;
+    border-bottom:2px solid transparent;
+    background:#fff;
+    color:#606266;
+    cursor:pointer;
+    font-size:14px;
+  }
+  .import-confirm-tab.active {
+    color:var(--primary);
+    border-bottom-color:var(--primary);
+    font-weight:600;
+  }
+  .import-confirm-content {
+    padding:18px;
+  }
+  .import-confirm-tip {
+    margin-bottom:12px;
+    color:#7b8597;
+    font-size:13px;
+  }
+  .import-confirm-table-wrap {
+    border:1px solid #e7edf5;
+    border-radius:6px;
+    overflow:auto;
+    max-height:520px;
+    background:#fff;
+  }
+  .import-confirm-table {
+    width:100%;
+    min-width:860px;
+    border-collapse:collapse;
+    table-layout:fixed;
+  }
+  .import-confirm-table thead th {
+    height:48px;
+    background:#f4f7ff;
+    border-bottom:1px solid #e7edf5;
+    color:#445066;
+  }
+  .import-confirm-table tbody td {
+    height:auto;
+    min-height:56px;
+    padding:12px 10px;
+    border-bottom:1px solid #eef2f6;
+    vertical-align:middle;
+    background:#fff;
+  }
+  .import-confirm-table tbody tr.error-row td {
+    background:#fff5f5;
+  }
+  .import-cell-input,
+  .import-cell-select {
+    width:100%;
+    height:36px;
+    padding:0 10px;
+    border:1px solid #d8e0ea;
+    border-radius:6px;
+    background:#fff;
+    outline:none;
+    color:#303133;
+  }
+  .import-error-text {
+    color:#f04438;
+    font-size:13px;
+    line-height:20px;
+  }
+  .import-empty {
+    padding:80px 20px;
+    text-align:center;
+    color:#98a2b3;
+  }
+  .import-row-check {
+    width:14px;
+    height:14px;
+    accent-color:var(--primary);
+    cursor:pointer;
+  }
+  .import-count-badge {
+    color:#606266;
+    font-weight:400;
+  }
+  .import-upload-body {
+    padding:24px 24px 18px;
+    display:grid;
+    gap:16px;
+  }
+  .import-upload-tip {
+    color:#7b8597;
+    font-size:13px;
+    line-height:22px;
+  }
+  .import-upload-box {
+    border:1px dashed #b9cdfa;
+    border-radius:8px;
+    background:#f8fbff;
+    padding:32px 20px;
+    display:grid;
+    justify-items:center;
+    gap:12px;
+    text-align:center;
+  }
+  .import-upload-icon {
+    width:52px;
+    height:52px;
+    border-radius:12px;
+    background:#eaf2ff;
+    color:var(--primary);
+    display:grid;
+    place-items:center;
+    font-size:22px;
+    font-weight:700;
+  }
+  .import-upload-name {
+    min-height:22px;
+    color:#334155;
+    font-size:13px;
+  }
+  .import-upload-actions {
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+  }
+  .device-form-grid {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:16px 18px;
+  }
+  .device-form-grid .modal-row {
+    display:block;
+  }
+  .device-form-grid .modal-row label {
+    display:block;
+    padding-top:0;
+    text-align:left;
+    margin-bottom:8px;
+    color:#606266;
+  }
+  .device-form-grid .modal-row input,
+  .device-form-grid .modal-row select,
+  .device-form-grid .modal-row textarea {
+    background:#fff;
+  }
+  .locator-only.hidden {
+    display:none;
+  }
+  .install-only.hidden {
+    display:none;
+  }
+  .locator-info {
+    margin-top:8px;
+    font-size:12px;
+    color:#909399;
+    line-height:18px;
+  }
+  .map-tag {
+    height:28px;
+    padding:0 10px;
+    border:1px solid #adc6ff;
+    border-radius:14px;
+    background:#fff;
+    color:#165dff;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .locator-bind-btn {
+    border:1px solid #165dff !important;
+    background:#fff !important;
+    color:#165dff !important;
+  }
+  .field-inline input[readonly] {
+    background:#f8fafc;
+    color:#667085;
+    cursor:not-allowed;
+  }
+  .field-inline {
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .field-inline input {
+    flex:1;
+    min-width:0;
+  }
+  .field-inline .btn,
+  .field-inline .map-tag {
+    height:32px;
+    flex-shrink:0;
+  }
+  .position-linkage-row {
+    grid-column:1 / -1;
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:16px 18px;
+    align-items:start;
+  }
+  .position-linkage-item label {
+    display:block;
+    margin-bottom:8px;
+    color:#606266;
+  }
+  .position-linkage-item:first-child {
+    grid-column:1;
+  }
+  .position-linkage-target {
+    grid-column:2 / 4;
+    min-width:0;
+  }
+  .position-linkage-card {
+    grid-column:4;
+    min-width:0;
+  }
+  .position-linkage-item select,
+  .position-linkage-item input {
+    width:100%;
+    height:32px;
+    border:1px solid #d8e0ea;
+    border-radius:4px;
+    background:#fff;
+    color:#303133;
+    outline:none;
+    padding:0 12px;
+  }
+  .device-form-grid .modal-row.full {
+    grid-column:1 / -1;
+  }
+  .device-form-grid .modal-row.full textarea {
+    min-height:88px;
+  }
+  .device-drawer-layout {
+    display:grid;
+    grid-template-columns:180px 1fr;
+    gap:28px;
+    align-items:start;
+    min-height:100%;
+  }
+  .device-media-panel {
+    padding-right:24px;
+    border-right:1px solid #edf2f7;
+  }
+  .device-photo-shell {
+    padding:10px 2px 0;
+  }
+  .device-photo-toolbar {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:12px;
+  }
+  .device-photo-toolbar-tip {
+    flex:1;
+    font-size:12px;
+    color:#909399;
+    line-height:18px;
+  }
+  .device-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,140px);gap:12px;justify-content:start;align-content:start;}
+  .device-photo-tile {
+    border:1px solid #e6edf5;
+    border-radius:8px;
+    background:#fff;
+    overflow:hidden;
+    position:relative;
+    height:96px;
+  }
+  .device-photo-tile img {
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+  }
+  .device-photo-tile.add {
+    border:1px dashed #cfd8e3;
+    background:#fafcff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#8f9bad;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .device-photo-badge {
+    position:absolute;
+    top:8px;
+    left:8px;
+    background:rgba(17, 104, 250, 0.92);
+    color:#fff;
+    font-size:12px;
+    padding:3px 8px;
+    border-radius:999px;
+  }
+  .device-photo-actions {
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:0;
+    padding:8px 10px;
+    background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,0.6));
+    display:flex;
+    justify-content:flex-end;
+    gap:12px;
+  }
+  .device-photo-actions a {
+    color:#fff;
+    font-size:12px;
+    text-decoration:none;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .device-photo-actions a:hover {
+    text-decoration:underline;
+  }
+  .upload-card {
+    width:128px;
+    height:128px;
+    border:1px dashed #cfd8e3;
+    background:#fafcff;
+    border-radius:8px;
+    margin:0 auto 10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    overflow:hidden;
+    position:relative;
+  }
+  .upload-card img {
+    width:100%;
+    height:100%;
+    object-fit:cover;
+  }
+  .upload-placeholder {
+    color:#8f9bad;
+    font-size:36px;
+    line-height:1;
+  }
+  .media-label {
+    text-align:center;
+    font-size:12px;
+    color:#606266;
+  }
+  .media-tip {
+    margin:8px auto 18px;
+    font-size:12px;
+    color:#909399;
+    text-align:center;
+    line-height:18px;
+  }
+  .qr-preview {
+    width:112px;
+    height:112px;
+    background:#fff;
+    border:1px solid #e4e7ed;
+    border-radius:8px;
+    margin:40px auto 10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .device-cover-preview {
+    width:128px;
+    height:128px;
+    background:#f5f7fa;
+    border:1px solid #e4e7ed;
+    border-radius:8px;
+    margin:22px auto 10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .device-cover-preview img {
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+  }
+  .qr-preview canvas {
+    width:96px;
+    height:96px;
+  }
+  .scheme-section {
+    grid-column:1 / -1;
+    margin-top:4px;
+    padding-top:18px;
+    border-top:1px solid #edf2f7;
+  }
+  .scheme-section-title {
+    font-size:14px;
+    font-weight:600;
+    margin-bottom:14px;
+    color:#303133;
+  }
+  .risk-grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:18px;
+    align-items:start;
+    min-height:100%;
+  }
+  .risk-card {
+    border:1px solid #e5e9f2;
+    border-radius:10px;
+    background:#fbfcff;
+    padding:18px;
+  }
+  .risk-card h4 {
+    font-size:14px;
+    font-weight:600;
+    color:#303133;
+    margin-bottom:14px;
+  }
+  .risk-card .modal-row {
+    display:block;
+    margin-bottom:14px;
+  }
+  .risk-card .modal-row:last-child {
+    margin-bottom:0;
+  }
+  .risk-card .modal-row label {
+    display:block;
+    margin-bottom:8px;
+    color:#606266;
+    text-align:left;
+    padding-top:0;
+  }
+  .risk-card textarea,
+  .risk-card select {
+    width:100%;
+    border:1px solid #d8e0ea;
+    border-radius:4px;
+    background:#fff;
+    color:#303133;
+    outline:none;
+  }
+  .risk-card select {
+    height:32px;
+    padding:0 12px;
+  }
+  .risk-card textarea {
+    min-height:132px;
+    padding:10px 12px;
+    resize:vertical;
+  }
+  .risk-level-tip {
+    margin-top:8px;
+    font-size:12px;
+    color:#7a8699;
+  }
+  .dev-marker{display:none;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5.5px;border:none;border-radius:999px;background:linear-gradient(135deg,var(--primary),#4466f0);color:#fff;font-size:11px;line-height:19px;font-weight:700;vertical-align:middle;margin-left:7px;box-shadow:0 2px 8px rgba(47,84,235,.35);cursor:pointer;transition:all .2s;}
+  .dev-marker:hover{transform:scale(1.12);box-shadow:0 3px 12px rgba(47,84,235,.45);}
+  .show-notes .dev-marker{display:inline-flex;}
+  .marker-popover{position:fixed;z-index:90;width:380px;max-width:calc(100vw - 32px);background:linear-gradient(160deg,#1a2a4a,#141f3a);color:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);padding:18px;display:none;border:1px solid rgba(255,255,255,.08);}
+  .marker-popover.active{display:block;animation:popoverIn .2s ease-out;}
+  .marker-popover-title{font-size:14.5px;font-weight:700;margin-bottom:10px;padding-right:28px;color:#fff;letter-spacing:.5px;}
+  .marker-popover-body{font-size:12.5px;line-height:21px;color:#d0dae8;white-space:pre-line;}
+  .marker-popover-close{position:absolute;top:10px;right:10px;width:26px;height:26px;border:none;border-radius:50%;background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);font-size:16px;cursor:pointer;transition:all .2s;}
+  .marker-popover-close:hover{background:#f04438;color:#fff;}
+  @keyframes popoverIn{from{opacity:0;transform:translateY(-6px) scale(.98);}to{opacity:1;transform:translateY(0) scale(1);}}
+  .device-attach-shell {
+    border:1px solid #d7dce5;
+    border-radius:4px;
+    background:#fff;
+    overflow:hidden;
+    box-shadow:inset 0 0 0 1px #eef1f5;
+    min-height:100%;
+  }
+  .device-attach-toolbar {
+    min-height:48px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:10px 16px;
+    border-bottom:1px solid #e8ecf3;
+    background:#fbfcfe;
+  }
+  .device-attach-toolbar-left {
+    display:grid;
+    gap:2px;
+  }
+  .device-attach-toolbar-title {
+    font-size:14px;
+    font-weight:600;
+    color:#303133;
+  }
+  .device-attach-toolbar-tip {
+    font-size:12px;
+    color:#8a94a6;
+  }
+  .device-attach-toolbar-right {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+  .device-attach-layout {
+    display:grid;
+    grid-template-columns:180px minmax(0,1fr);
+    min-height:440px;
+  }
+  .device-attach-menu {
+    padding:12px 14px;
+    border-right:1px solid #edf2f7;
+    background:#fff;
+  }
+  .device-attach-menu button {
+    width:100%;
+    height:40px;
+    border:none;
+    background:#fff;
+    color:#606266;
+    cursor:pointer;
+    padding:0 10px;
+    border-radius:6px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .device-attach-menu button.active {
+    color:var(--primary);
+    background:#f5f8ff;
+    font-weight:600;
+  }
+  .device-attach-count {
+    min-width:22px;
+    height:22px;
+    padding:0 6px;
+    border-radius:999px;
+    background:#eef2f7;
+    color:#7d8aa0;
+    font-size:12px;
+    line-height:22px;
+    text-align:center;
+    flex:none;
+  }
+  .device-attach-menu button.active .device-attach-count {
+    background:#dce8ff;
+    color:var(--primary);
+  }
+  .device-attach-main {
+    padding:18px;
+    display:grid;
+    gap:14px;
+    align-content:start;
+  }
+  .device-attach-current {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    color:#606266;
+  }
+  .device-attach-current strong {
+    color:#303133;
+  }
+  .device-attach-uploader {
+    width:100%;
+    min-height:120px;
+    border:1px dashed #cfd8e3;
+    border-radius:10px;
+    background:#fafcff;
+    display:grid;
+    place-items:center;
+    color:#7d8aa0;
+    cursor:pointer;
+    text-align:center;
+    padding:18px;
+  }
+  .device-attach-uploader strong {
+    display:block;
+    margin-bottom:6px;
+    color:#303133;
+  }
+  .device-attach-list {
+    display:grid;
+    gap:12px;
+  }
+  .device-attach-empty {
+    padding:28px 16px;
+    text-align:center;
+    color:#98a2b3;
+    font-size:13px;
+    border:1px dashed #e5e7eb;
+    border-radius:8px;
+    background:#fff;
+  }
+  .device-attach-item {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    min-height:76px;
+    padding:14px 16px;
+    border:1px solid #e4e7ed;
+    border-radius:12px;
+    background:#fff;
+  }
+  .device-attach-maininfo {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    min-width:0;
+  }
+  .device-attach-icon {
+    width:38px;
+    height:38px;
+    border-radius:10px;
+    background:#ff4d4f;
+    color:#fff;
+    display:grid;
+    place-items:center;
+    font-size:12px;
+    font-weight:700;
+    flex:none;
+  }
+  .device-attach-meta {
+    min-width:0;
+  }
+  .device-attach-meta strong {
+    display:block;
+    font-size:13px;
+    color:#303133;
+    margin-bottom:4px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .device-attach-meta span {
+    font-size:12px;
+    color:#909399;
+  }
+  .device-attach-actions {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex:none;
+  }
+  .device-attach-empty strong {
+    display:block;
+    color:#606266;
+    margin-bottom:4px;
+  }
+  .device-link-btn {
+    border:none;
+    background:transparent;
+    color:var(--primary);
+    cursor:pointer;
+  }
+  .device-link-btn.danger {
+    color:#f04438;
+  }
+  .scheme-card-grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:18px;
+  }
+  .scheme-rule-card {
+    border:1px solid #e5e9f2;
+    border-radius:10px;
+    background:#fbfcff;
+    padding:16px 16px 14px;
+  }
+  .scheme-rule-card h4 {
+    font-size:14px;
+    font-weight:600;
+    margin-bottom:14px;
+    color:#303133;
+  }
+  .scheme-select-row {
+    display:grid;
+    grid-template-columns:96px 1fr;
+    gap:12px;
+    align-items:center;
+    margin-bottom:14px;
+  }
+  .scheme-select-row label {
+    color:#606266;
+  }
+  .cycle-card {
+    padding:12px 14px;
+    border:1px solid #e7edf5;
+    border-radius:8px;
+    background:#fff;
+  }
+  .cycle-builder {
+    display:flex;
+    align-items:center;
+    flex-wrap:nowrap;
+    gap:8px;
+    color:#303133;
+    min-height:32px;
+  }
+  .cycle-builder input,
+  .cycle-builder select {
+    height:32px;
+    border:1px solid #d8e0ea;
+    border-radius:4px;
+    background:#fff;
+    padding:0 10px;
+  }
+  .cycle-builder input {
+    width:88px;
+  }
+  .cycle-builder select {
+    width:110px;
+  }
+  .scheme-rule-card .cycle-builder {
+    display:none;
+  }
+  .cycle-help {
+    margin-top:8px;
+    font-size:12px;
+    color:#7a8699;
+  }
+  @media (max-width: 1180px) {
+    .device-card-body { grid-template-columns:1fr; }
+    .device-thumb { width:100%; height:148px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="system-topbar">
+    <div class="brand-wrap">
+      <div class="brand-mark">U</div>
+      <div class="brand-name">联投赛湾磷管平台</div>
+    </div>
+    <nav class="top-nav">
+      <div class="top-nav-item">工作台</div>
+      <div class="top-nav-item">迈灵大模型</div>
+      <div class="top-nav-item">安全管理</div>
+      <div class="top-nav-item">生产管理</div><div class="top-nav-item active">设备管理</div>
+      <div class="top-nav-item">胶带管理</div>
+      <div class="top-nav-item">矿山管理</div>
+      <div class="top-nav-item">系统管理</div>
+    </nav>
+    <div class="topbar-actions">
+      <span class="avatar"></span>
+      <span>管理员</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+  <a class="menu-item" href="./设备类型管理.html"><div class="menu-item-left"><span class="menu-icon"></span><span>设备管理</span></div><span>⌄</span></a>
+  <a class="submenu-item" id="menu-type" href="./设备类型管理.html"><div class="submenu-item-left"><span>设备类型管理</span></div></a>
+  <a class="submenu-item active" id="menu-ledger-parent" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>设备台账</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-jd-ledger" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>机电设备台账</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-ts-ledger" href="./设备档案.html?ledger=ts"><div class="submenu-item-left"><span>特种设备台账</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-dq-ledger" href="./设备档案.html?ledger=dq"><div class="submenu-item-left"><span>电气设备台账</span></div></a>
+  <a class="submenu-item" id="menu-spot-parent" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-spot-scheme" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-spot-record" href="./设备检查记录.html?record=spot"><div class="submenu-item-left"><span>设备点检记录</span></div></a>
+  <a class="submenu-item" id="menu-patrol-parent" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-patrol-scheme" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-patrol-record" href="./设备检查记录.html?record=patrol"><div class="submenu-item-left"><span>设备巡检记录</span></div></a>
+  <a class="submenu-item" id="menu-maintain-parent" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-maintain-scheme" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-maintain-record" href="./设备检查记录.html?record=maintain"><div class="submenu-item-left"><span>设备保养记录</span></div></a>
+  <a class="submenu-item" id="menu-repair" href="./设备维修记录.html"><div class="submenu-item-left"><span>设备维修记录</span></div></a>
+  <a class="submenu-item" id="menu-scrap" href="./设备报废记录.html"><div class="submenu-item-left"><span>设备报废记录</span></div></a>
+</aside>
+
+    <main class="main">
+      <div class="breadcrumb" id="archiveBreadcrumb">设备管理 <span>›</span> 设备台账 <span>›</span> 机电设备台账</div>
+
+      <section class="panel filter-panel">
+        <div class="filter-row">
+          <div class="filter-field">
+            <span class="filter-label">设备类型</span>
+            <select class="field-control-sm" id="typeFilter">
+              <option value="all">全部</option>
+              <option value="采掘设备">采掘设备</option>
+              <option value="矿用运输设备">矿用运输设备</option>
+              <option value="电动机">电动机</option>
+              <option value="锅炉">锅炉</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <span class="filter-label">设备状态</span>
+            <select class="field-control-sm" id="statusFilter">
+              <option value="all">全部</option>
+              <option value="正常运行">正常运行</option>
+              <option value="带病运行">带病运行</option>
+              <option value="维修中">维修中</option>
+              <option value="报废">报废</option>
+              <option value="备用">备用</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <span class="filter-label">设备归属部门</span>
+            <select class="field-control-sm" id="deptFilter">
+              <option value="all">全部</option>
+              <option value="安全部">安全部</option>
+              <option value="机电部">机电部</option>
+              <option value="选矿车间">选矿车间</option>
+              <option value="动力站房">动力站房</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <span class="filter-label">设备名称</span>
+            <input class="field-control-sm" type="text" id="nameFilter" placeholder="请输入">
+          </div>
+          <div class="filter-field">
+            <span class="filter-label">设备编号</span>
+            <input class="field-control-sm" type="text" id="codeFilter" placeholder="请输入">
+          </div>
+          <button class="btn btn-primary" onclick="renderArchive()">查询</button>
+          <button class="btn btn-default" onclick="resetFilters()">重置</button>
+        </div>
+      </section>
+
+      <section class="panel content-panel">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <span class="selection-info" id="selectionInfo">已选择 <strong>0</strong> 项</span>
+            <button class="btn btn-danger" id="batchDeleteBtn" style="display:none;" onclick="deleteSelectedDevices()">批量删除</button>
+            <button class="btn btn-default">导出设备台账</button>
+            <button class="btn btn-default" onclick="openImportUploadModal()">导入设备</button>
+            <button class="btn btn-default" onclick="downloadSelectedQRCodes()">下载二维码</button>
+            <button class="btn btn-primary" onclick="openAddDeviceModal()">新增设备</button>
+          </div>
+          <div class="toolbar-right">
+            <button class="icon-toggle" id="gridToggle" onclick="switchView('grid')" title="卡片">
+              <span class="mini-grid"></span>
+            </button>
+            <button class="icon-toggle active" id="listToggle" onclick="switchView('list')" title="列表">
+              <span class="mini-list"></span>
+            </button>
+          </div>
+        </div>
+
+        <div id="listView">
+          <div class="table-wrap">
+            <table id="archiveTable">
+              <thead>
+                <tr>
+                  <th style="width:4%;"><input class="select-all-check" id="selectAllCheckbox" type="checkbox" onclick="toggleSelectAllCurrentPage(this.checked)"></th>
+                  <th style="width:10%;">设备类型</th>
+                  <th style="width:10%;">设备名称</th>
+                  <th style="width:11%;">设备编号</th>
+                  <th style="width:9%;">设备归属部门</th>
+                  <th style="width:11%;">设备位置</th>
+                  <th style="width:9%;">设备使用时长</th>
+                  <th style="width:8%;">设备状态</th>
+                  <th style="width:28%;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState">暂无设备档案数据</div>
+          </div>
+        </div>
+
+        <div id="gridView" style="display:none;">
+          <div class="card-grid" id="cardGrid"></div>
+          <div class="empty-state" id="cardEmptyState">暂无设备档案数据</div>
+        </div>
+
+        <div class="pagination">
+          <span id="pageInfo">共 0 条</span>
+          <div class="pagination-right">
+            <select class="page-size">
+              <option>10条/页</option>
+            </select>
+            <div class="pagination-pages">
+              <button class="pager-btn" id="prevBtn" onclick="prevPage()">‹</button>
+              <span class="pager-num active" id="currentPageBtn">1</span>
+              <button class="pager-btn" id="nextBtn" onclick="nextPage()">›</button>
+            </div>
+            <div class="pagination-jump">
+              <span>前往</span>
+              <input class="page-jump" id="pageJump" value="1">
+              <span>页</span>
+              <button class="btn btn-default" style="height:28px;padding:0 12px;" onclick="jumpToPage()">确定</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="statusModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">变更设备状态</div>
+      <button class="modal-close" onclick="closeStatusModal()">×</button>
+    </div>
+      <div class="modal-body">
+      <div class="modal-row">
+        <label>设备大类</label>
+        <input id="statusDeviceMajor" type="text" readonly>
+      </div>
+      <div class="modal-row">
+        <label>设备小类</label>
+        <input id="statusDeviceType" type="text" readonly>
+      </div>
+      <div class="modal-row">
+        <label>设备名称</label>
+        <input id="statusDeviceName" type="text" readonly>
+      </div>
+      <div class="modal-row">
+        <label>设备编号</label>
+        <input id="statusDeviceCode" type="text" readonly>
+      </div>
+      <div class="modal-row">
+        <label><span class="required">*</span>变更状态</label>
+        <select id="statusSelect">
+          <option value="">请选择状态</option>
+          <option value="正常运行">正常运行</option>
+          <option value="带病运行">带病运行</option>
+          <option value="维修中">维修中</option>
+          <option value="报废">报废</option>
+          <option value="备用">备用</option>
+        </select>
+      </div>
+      <div class="modal-row">
+        <label><span class="required">*</span>变更原因</label>
+        <textarea id="statusReason" placeholder="请输入本次状态变更原因"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeStatusModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveStatusChange()">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="importUploadModal">
+  <div class="modal import-upload-modal">
+    <div class="modal-header">
+      <div class="modal-title">导入设备台账</div>
+      <button class="modal-close" onclick="closeImportUploadModal()">×</button>
+    </div>
+    <div class="modal-body import-upload-body">
+      <div class="import-upload-tip">请先上传 Excel 台账文件，上传后进入二次确认页面。二次确认会仅保留必填项校验，并按“设备大类-设备类型-设备名称-设备编号”进行核对。</div>
+      <div class="import-upload-box">
+        <div class="import-upload-icon">X</div>
+        <div>支持上传 `.xls`、`.xlsx` 格式的设备台账文件</div>
+        <div class="import-upload-name" id="importUploadFileName">尚未选择文件</div>
+        <div>
+          <button class="btn btn-primary" type="button" onclick="triggerImportExcel()">选择 Excel 文件</button>
+          <input id="importExcelInput" type="file" accept=".xls,.xlsx,.csv" hidden onchange="handleImportExcelChange(event)">
+        </div>
+      </div>
+      <div class="import-upload-actions">
+        <button class="btn btn-default" type="button" onclick="closeImportUploadModal()">取消</button>
+        <button class="btn btn-primary" type="button" onclick="openImportConfirmModal()">下一步</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="importConfirmModal">
+  <div class="modal import-confirm-modal">
+    <div class="modal-header">
+      <div class="modal-title">导入数据确认</div>
+      <button class="modal-close" onclick="closeImportConfirmModal()">×</button>
+    </div>
+    <div class="modal-body import-confirm-body">
+      <div class="import-confirm-tabs">
+        <button class="import-confirm-tab active" id="importTabValid" type="button" onclick="switchImportConfirmTab('valid')">正常数据 <span class="import-count-badge" id="validCount">(0)</span></button>
+        <button class="import-confirm-tab" id="importTabInvalid" type="button" onclick="switchImportConfirmTab('invalid')">异常数据 <span class="import-count-badge" id="invalidCount">(0)</span></button>
+      </div>
+      <div class="import-confirm-content">
+        <div class="import-confirm-tip">二次确认仅保留设备台账必填项：设备大类、设备类型、设备名称、设备编号。异常数据可直接修改，修正后会自动转入正常数据。</div>
+        <div class="import-confirm-table-wrap">
+          <table class="import-confirm-table">
+            <thead>
+              <tr id="importConfirmHead"></tr>
+            </thead>
+            <tbody id="importConfirmBody"></tbody>
+          </table>
+          <div class="import-empty" id="importConfirmEmpty" style="display:none;">当前页签暂无数据</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeImportConfirmModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmImportDevices()">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="deviceModal">
+  <div class="modal device-form-modal">
+    <div class="modal-header">
+      <div class="modal-title" id="deviceModalTitle">新增设备</div>
+      <button class="modal-close" onclick="closeAddDeviceModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="device-modal-tabs">
+        <button class="device-modal-tab active" data-device-tab="base" type="button" onclick="switchDeviceModalTab('base')">基本信息</button>
+        <button class="device-modal-tab" data-device-tab="attach" type="button" onclick="switchDeviceModalTab('attach')">设备附件</button>
+        <button class="device-modal-tab" data-device-tab="risk" type="button" onclick="switchDeviceModalTab('risk')">设备设施风险分级管控</button>
+      </div>
+      <div class="device-modal-pane active" id="devicePaneBase">
+      <div class="device-drawer-layout">
+        <div class="device-media-panel">
+          <div class="qr-preview"><canvas id="deviceQrCanvas" width="96" height="96"></canvas></div>
+          <div class="media-label">设备二维码</div>
+          <div class="device-cover-preview"><img id="deviceCoverImg" alt="设备照片" style="display:none;" /></div>
+          <div class="media-label">设备照片</div>
+        </div>
+        <div class="device-form-grid">
+        <div class="modal-row">
+          <label>所属大类</label>
+          <input id="addMajor" type="text" readonly>
+        </div>
+        <div class="modal-row">
+          <label><span class="required">*</span>设备类型</label>
+          <select id="addType"></select>
+        </div>
+        <div class="modal-row">
+          <label><span class="required">*</span>设备名称</label>
+          <input id="addName" type="text" placeholder="请输入设备名称">
+        </div>
+        <div class="modal-row">
+          <label><span class="required">*</span>设备编号</label>
+          <input id="addCode" type="text" placeholder="请输入设备编号">
+        </div>
+        <div class="modal-row">
+          <label>规格型号</label>
+          <input id="addModel" type="text" placeholder="请输入规格型号">
+        </div>
+        <div class="modal-row">
+          <label>设备归属部门</label>
+          <select id="addDept"></select>
+        </div>
+        <div class="modal-row">
+          <label>设备责任人</label>
+          <select id="addOwner"></select>
+        </div>
+        <div class="modal-row">
+          <label>设备状态</label>
+          <select id="addStatus">
+            <option value="正常运行">正常运行</option>
+            <option value="带病运行">带病运行</option>
+            <option value="维修中">维修中</option>
+            <option value="备用">备用</option>
+            <option value="报废">报废</option>
+          </select>
+        </div>
+        <div class="modal-row">
+          <label>设备属性</label>
+          <select id="addAssetAttr">
+            <option value="主设备">主设备</option>
+            <option value="辅助设备">辅助设备</option>
+            <option value="配套设备">配套设备</option>
+          </select>
+        </div>
+        <div class="modal-row">
+          <label>所属工序</label>
+          <input id="addProcess" type="text" placeholder="请输入所属工序">
+        </div>
+        <div class="modal-row">
+          <label>固定资产编号</label>
+          <input id="addAssetCode" type="text" placeholder="请输入固定资产编号">
+        </div>
+        <div class="modal-row">
+          <label>资产类别</label>
+          <input id="addAssetType" type="text" placeholder="请输入资产类别">
+        </div>
+        <div class="modal-row">
+          <label>投入使用时间</label>
+          <input id="addInUseDate" type="date">
+        </div>
+        <div class="modal-row">
+          <label>所属矿区</label>
+          <input id="addArea" type="text" placeholder="请输入所属矿区">
+        </div>
+        <div class="position-linkage-row">
+          <div class="position-linkage-item">
+            <label>固定/移动设备</label>
+            <select id="addMovable">
+              <option value="否" selected>固定设备</option>
+              <option value="是">移动设备</option>
+            </select>
+          </div>
+          <div class="position-linkage-item position-linkage-target install-only" id="installSiteRow">
+            <label>设备安装地点</label>
+            <div class="field-inline">
+              <input id="addInstallSite" type="text" placeholder="请输入设备安装地点">
+              <button class="map-tag" type="button" onclick="setInstallLocation()">设置位置</button>
+            </div>
+          </div>
+          <div class="position-linkage-item position-linkage-target locator-only hidden" id="locationRow">
+            <label>设备当前位置</label>
+            <div>
+              <div class="field-inline">
+                <input id="addLocation" type="text" placeholder="绑定定位卡后自动展示当前位置" readonly>
+                <button class="btn btn-default locator-bind-btn" id="bindLocatorBtn" type="button" onclick="bindLocatorCard()">绑定定位卡</button>
+              </div>
+              <div class="locator-info" id="locatorBindHint">移动设备可绑定定位卡，便于后续位置跟踪。</div>
+            </div>
+          </div>
+          <div class="position-linkage-item position-linkage-card locator-only hidden" id="locatorCardRow">
+            <label>定位卡卡号</label>
+            <input id="addLocatorCard" type="text" readonly placeholder="请先绑定定位卡">
+          </div>
+        </div>
+        <div class="modal-row">
+          <label>设备厂家</label>
+          <input id="addVendor" type="text" placeholder="请输入设备厂家">
+        </div>
+        <div class="modal-row">
+          <label>出厂日期</label>
+          <input id="addManufactureDate" type="date">
+        </div>
+        <div class="modal-row">
+          <label>出厂编号</label>
+          <input id="addFactoryCode" type="text" placeholder="请输入出厂编号">
+        </div>
+        <div class="modal-row">
+          <label>使用年限（年）</label>
+          <input id="addLifeYears" type="text" placeholder="请输入使用年限">
+        </div>
+        <div class="modal-row">
+          <label>设备重量</label>
+          <input id="addWeight" type="text" placeholder="请输入设备重量">
+        </div>
+        <div class="modal-row">
+          <label>功率</label>
+          <input id="addPower" type="text" placeholder="请输入功率">
+        </div>
+        <div class="modal-row">
+          <label>技术参数</label>
+          <input id="addParams" type="text" placeholder="请输入技术参数">
+        </div>
+        <div class="modal-row full">
+          <label>说明</label>
+          <textarea id="addDesc" placeholder="请输入设备说明"></textarea>
+        </div>
+        <div class="scheme-section">
+          <div class="scheme-section-title">方案关联设置</div>
+          <div class="scheme-card-grid">
+            <div class="scheme-rule-card">
+              <h4>设备点检方案</h4>
+              <div class="scheme-select-row">
+                <label>关联方案</label>
+                <select id="addSpotScheme"></select>
+              </div>
+              <div class="cycle-card">
+                <div class="cycle-builder">
+                  <span>每</span>
+                  <input id="spotCycleVal" type="number" min="1" max="99" value="1" disabled>
+                  <select id="spotCycleUnit" disabled>
+                    <option value="day">天</option>
+                    <option value="week">周</option>
+                    <option value="month" selected>月</option>
+                    <option value="quarter">季度</option>
+                    <option value="year">年</option>
+                  </select>
+                  <span id="spotCyclePrefix">在第</span>
+                  <input id="spotCycleRule" type="text" value="1" disabled>
+                  <span id="spotCycleSuffix">日执行</span>
+                </div>
+                <div class="cycle-help" id="spotCycleHint"></div>
+              </div>
+            </div>
+            <div class="scheme-rule-card">
+              <h4>设备保养方案</h4>
+              <div class="scheme-select-row">
+                <label>关联方案</label>
+                <select id="addMaintainScheme"></select>
+              </div>
+              <div class="cycle-card">
+                <div class="cycle-builder">
+                  <span>每</span>
+                  <input id="maintainCycleVal" type="number" min="1" max="99" value="1" disabled>
+                  <select id="maintainCycleUnit" disabled>
+                    <option value="day">天</option>
+                    <option value="week">周</option>
+                    <option value="month" selected>月</option>
+                    <option value="quarter">季度</option>
+                    <option value="year">年</option>
+                  </select>
+                  <span id="maintainCyclePrefix">在第</span>
+                  <input id="maintainCycleRule" type="text" value="1" disabled>
+                  <span id="maintainCycleSuffix">日执行</span>
+                </div>
+                <div class="cycle-help" id="maintainCycleHint"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+      </div>
+      <div class="device-modal-pane" id="devicePaneAttach">
+        <div class="device-attach-shell">
+          <div class="device-attach-toolbar" id="deviceAttachFilesToolbar">
+            <div class="device-attach-toolbar-left">
+              <div class="device-attach-toolbar-title">设备附件分类</div>
+              <div class="device-attach-toolbar-tip">支持新增附件类型，并按当前分类上传任意格式文档。</div>
+            </div>
+            <div class="device-attach-toolbar-right">
+              <button class="btn btn-default" id="deviceAttachAddTypeBtn" type="button" onclick="addDeviceAttachmentType()">新增附件类型</button>
+              <button class="btn btn-primary" id="deviceAttachUploadBtn" type="button" onclick="triggerDeviceAttachmentUpload()">上传附件</button>
+              <input id="deviceAttachmentInput" type="file" hidden multiple onchange="handleDeviceAttachmentUpload(event)">
+            </div>
+          </div>
+          <div class="device-attach-layout">
+            <div class="device-attach-menu" id="deviceAttachMenu"></div>
+            <div class="device-attach-main">
+              <div id="deviceAttachFilesView">
+                <div class="device-attach-current">当前分类：<strong id="deviceAttachCurrentLabel">产品说明书</strong></div>
+                <div class="device-attach-uploader" id="deviceAttachUploader" onclick="triggerDeviceAttachmentUpload()">
+                  <div>
+                    <strong id="deviceAttachUploadTitle">点击上传当前分类附件</strong>
+                    <div id="deviceAttachUploadDesc">支持 PDF、DOC、DOCX、XLS、ZIP、JPG、PNG 等任意文件</div>
+                  </div>
+                </div>
+                <div class="device-attach-list" id="deviceAttachList">
+                  <div id="deviceAttachFileList"></div>
+                  <div class="device-photo-grid" id="devicePhotoList" style="display:none;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input id="devicePhotoInput" type="file" accept="image/*" multiple hidden>
+      <div class="device-modal-pane" id="devicePaneRisk">
+        <div class="risk-grid">
+          <div class="risk-card">
+            <h4>风险评级</h4>
+            <div class="modal-row">
+              <label>关联双控一级风险点<button class="dev-marker" type="button" onclick="showMarkerNote(event, 1)">1</button></label>
+              <select id="addDualRiskPoint" onchange="onDualRiskPointChange(this.value)">
+                <option value="">不选择，手动填写</option>
+              </select>
+            </div>
+            <div class="modal-row">
+              <label><span class="required">*</span>风险评级</label>
+              <select id="addRiskLevel">
+                <option value="red">重大风险（红色）</option>
+                <option value="orange">较大风险（橙色）</option>
+                <option value="yellow">一般风险（黄色）</option>
+                <option value="blue">低风险（蓝色）</option>
+              </select>
+              <div class="risk-level-tip" id="riskLevelHint">当前为重大风险，对应红色等级。</div>
+            </div>
+          </div>
+          <div class="risk-card">
+            <h4>管控措施</h4>
+            <div class="modal-row">
+              <label>工程技术措施</label>
+              <textarea id="addEngineeringMeasures" placeholder="请输入工程技术措施"></textarea>
+            </div>
+            <div class="modal-row">
+              <label>管理措施</label>
+              <textarea id="addManagementMeasures" placeholder="请输入管理措施"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeAddDeviceModal()">取消</button>
+      <button class="btn btn-primary" id="deviceModalSaveBtn" onclick="saveNewDevice()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmDeleteModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">删除确认</div>
+      <button class="modal-close" onclick="closeConfirmDeleteModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="confirmDeleteMessage" style="color:#303133;line-height:1.6;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeConfirmDeleteModal()">取消</button>
+      <button class="btn btn-danger" onclick="confirmDeleteModalOk()">确定删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="marker-popover" id="markerPopover">
+  <button class="marker-popover-close" type="button" onclick="hideMarkerNote()">×</button>
+  <div class="marker-popover-title" id="markerPopoverTitle"></div>
+  <div class="marker-popover-body" id="markerPopoverBody"></div>
+</div>
+
+<script>
+  const STORAGE_KEY_V2 = "device_archive_records_v2";
+  const STORAGE_KEY_V1 = "device_archive_records_v1";
+  const TYPE_STORAGE_KEY = "device_type_records_v1";
+  const SCHEME_STORAGE_KEY = "device_scheme_records_v2";
+  const CHECK_RECORD_STORAGE_KEY = "device_check_records_v3";
+  const REPAIR_RECORD_STORAGE_KEY = "device_repair_records_v1";
+  const LEDGER_MAP = {
+    jd: { major: "机电设备", name: "机电设备台账", menuId: "menu-jd-ledger" },
+    ts: { major: "特种设备", name: "特种设备台账", menuId: "menu-ts-ledger" },
+    dq: { major: "电气设备", name: "电气设备台账", menuId: "menu-dq-ledger" }
+  };
+  const urlParams = new URLSearchParams(window.location.search);
+  const showNotes = urlParams.get("notes") === "1";
+  if (showNotes) document.documentElement.classList.add("show-notes");
+  const DUAL_RISK_STORAGE_KEY = "dual_control_facility_risk_points_v1";
+  const MARKER_NOTES = {
+    1: {
+      title: "1 双控风险联动",
+      body: "支持从“双控-设施场所风险点”的一级风险点中进行选择。\n选择后自动带出：风险等级、工程技术措施、管理措施。\n不选择也可直接填写/修改，最终以当前表单内容为准。"
+    }
+  };
+  const ledgerKey = urlParams.get("ledger") || "jd";
+  const currentLedger = LEDGER_MAP[ledgerKey] || LEDGER_MAP.jd;
+  let currentPage = Math.max(1, parseInt(urlParams.get("page"), 10) || 1);
+  const LIST_PAGE_SIZE = 10;
+  const GRID_PAGE_SIZE = 9;
+  let currentView = urlParams.get("view") === "grid" ? "grid" : "list";
+  let editingStatusId = null;
+  let deviceModalEditingId = null;
+  let selectedIds = new Set();
+  let pendingConfirmDeleteAction = null;
+  let importUploadFile = null;
+  let importDraftRows = [];
+  let importModalTab = "valid";
+  const DEFAULT_DEVICE_ATTACH_TYPES = [
+    { key: "manual", name: "产品说明书" },
+    { key: "guide", name: "操作手册" },
+    { key: "cert", name: "设备证书" },
+    { key: "other", name: "其他证书" }
+  ];
+  const DEVICE_ATTACH_PHOTO_TAB_KEY = "__photos__";
+  let currentDeviceAttachTab = "manual";
+  let deviceAttachmentDraft = createDefaultDeviceAttachmentDraft();
+  let devicePhotoDraft = { photoList: [], coverIndex: 0 };
+
+  function getSeedSchemes() {
+    return [
+      { id: 1, kind: "spot", name: "采掘设备班前点检方案", major: "机电设备", type: "采掘设备", freq: "每日", batchSpotEnabled: false, spotCycleVal: 1, spotCycleUnit: "day", spotCycleRule: "1", spotRuleText: "每1天执行", spotNextDate: "2026-04-09" },
+      { id: 2, kind: "spot", name: "矿用运输设备日检方案", major: "机电设备", type: "矿用运输设备", freq: "每日", batchSpotEnabled: true, spotCycleVal: 1, spotCycleUnit: "day", spotCycleRule: "1", spotRuleText: "每1天执行", spotNextDate: "2026-04-09" },
+      { id: 3, kind: "spot", name: "提升设备运行点检方案", major: "机电设备", type: "提升设备", freq: "每周", batchSpotEnabled: false, spotCycleVal: 1, spotCycleUnit: "week", spotCycleRule: "1", spotRuleText: "每1周，周一执行", spotNextDate: "2026-04-13" },
+      { id: 4, kind: "spot", name: "锅炉安全点检方案", major: "特种设备", type: "锅炉", freq: "每日", batchSpotEnabled: false, spotCycleVal: 1, spotCycleUnit: "day", spotCycleRule: "1", spotRuleText: "每1天执行", spotNextDate: "2026-04-09" },
+      { id: 5, kind: "spot", name: "压力容器安全点检方案", major: "特种设备", type: "压力容器", freq: "每周", batchSpotEnabled: false, spotCycleVal: 1, spotCycleUnit: "week", spotCycleRule: "1", spotRuleText: "每1周，周一执行", spotNextDate: "2026-04-13" },
+      { id: 6, kind: "maintain", name: "采掘设备月度保养方案", major: "机电设备", type: "采掘设备", freq: "每月", maintainCycleVal: 1, maintainCycleUnit: "month", maintainCycleRule: "1", maintainRuleText: "每1月，1日执行", maintainNextDate: "2026-05-01" },
+      { id: 7, kind: "maintain", name: "矿用运输设备季度保养方案", major: "机电设备", type: "矿用运输设备", freq: "每季度", maintainCycleVal: 1, maintainCycleUnit: "quarter", maintainCycleRule: "1", maintainRuleText: "每1季度，第1日执行", maintainNextDate: "2026-07-01" },
+      { id: 8, kind: "maintain", name: "提升设备半年保养方案", major: "机电设备", type: "提升设备", freq: "每半年", maintainCycleVal: 6, maintainCycleUnit: "month", maintainCycleRule: "1", maintainRuleText: "每6月，1日执行", maintainNextDate: "2026-10-01" },
+      { id: 9, kind: "maintain", name: "锅炉预防性保养方案", major: "特种设备", type: "锅炉", freq: "每月", maintainCycleVal: 1, maintainCycleUnit: "month", maintainCycleRule: "1", maintainRuleText: "每1月，1日执行", maintainNextDate: "2026-05-01" },
+      { id: 10, kind: "maintain", name: "起重机械年度保养方案", major: "特种设备", type: "起重机械", freq: "每年", maintainCycleVal: 1, maintainCycleUnit: "year", maintainCycleRule: "1", maintainRuleText: "每1年，第1日执行", maintainNextDate: "2027-01-01" }
+    ];
+  }
+
+  function loadSchemeOptions() {
+    const raw = localStorage.getItem(SCHEME_STORAGE_KEY);
+    const seed = getSeedSchemes();
+    if (!raw) {
+      localStorage.setItem(SCHEME_STORAGE_KEY, JSON.stringify(seed));
+      return seed;
+    }
+    try {
+      const parsedRaw = JSON.parse(raw);
+      const list = parsedRaw;
+      const keys = new Set(list.map(function(item) { return item.kind + "::" + item.name; }));
+      let maxId = list.reduce(function(max, item) { return Math.max(max, Number(item.id) || 0); }, 0);
+      let changed = false;
+      seed.forEach(function(item) {
+        const key = item.kind + "::" + item.name;
+        if (keys.has(key)) return;
+        maxId += 1;
+        list.push({ ...item, id: maxId });
+        changed = true;
+      });
+      list.forEach(function(item) {
+        if (item.kind === "spot") {
+          if (typeof item.batchSpotEnabled !== "boolean") {
+            item.batchSpotEnabled = false;
+            changed = true;
+          }
+          if (!item.spotCycleVal) {
+            item.spotCycleVal = 1;
+            item.spotCycleUnit = "month";
+            item.spotCycleRule = "1";
+            changed = true;
+          }
+          if (!item.spotCycleUnit) item.spotCycleUnit = "month";
+          if (!item.spotCycleRule) item.spotCycleRule = "1";
+          if (!item.spotRuleText) {
+            item.spotRuleText = buildCycleText(item.spotCycleVal, item.spotCycleUnit, item.spotCycleRule);
+            changed = true;
+          }
+          if (!item.spotNextDate) {
+            item.spotNextDate = computeNextCycleDate(item.spotCycleVal, item.spotCycleUnit, item.spotCycleRule);
+            changed = true;
+          }
+        }
+        if (item.kind === "maintain") {
+          if (!item.maintainCycleVal) {
+            item.maintainCycleVal = 1;
+            item.maintainCycleUnit = "month";
+            item.maintainCycleRule = "1";
+            changed = true;
+          }
+          if (!item.maintainCycleUnit) item.maintainCycleUnit = "month";
+          if (!item.maintainCycleRule) item.maintainCycleRule = "1";
+          if (!item.maintainRuleText) {
+            item.maintainRuleText = buildCycleText(item.maintainCycleVal, item.maintainCycleUnit, item.maintainCycleRule);
+            changed = true;
+          }
+          if (!item.maintainNextDate) {
+            item.maintainNextDate = computeNextCycleDate(item.maintainCycleVal, item.maintainCycleUnit, item.maintainCycleRule);
+            changed = true;
+          }
+        }
+      });
+      if (changed || list.length !== parsedRaw.length) localStorage.setItem(SCHEME_STORAGE_KEY, JSON.stringify(list));
+      return list;
+    } catch (error) {
+      localStorage.setItem(SCHEME_STORAGE_KEY, JSON.stringify(seed));
+      return seed;
+    }
+  }
+
+  function getMatchedScheme(kind, major, type) {
+    const schemes = loadSchemeOptions().filter(function(item) {
+      if (item.kind !== kind) return false;
+      const majors = Array.isArray(item.majorSet) && item.majorSet.length ? item.majorSet : [item.major];
+      return majors.includes(major);
+    });
+    return schemes.find(function(item) {
+      const relatedTypes = Array.isArray(item.relatedTypes) && item.relatedTypes.length ? item.relatedTypes : [item.type];
+      return relatedTypes.includes(type);
+    }) || schemes[0] || null;
+  }
+
+  function buildDefaultSchemeBinding(major, type) {
+    const spot = getMatchedScheme("spot", major, type);
+    const maintain = getMatchedScheme("maintain", major, type);
+    const spotCycleVal = spot ? (Number(spot.spotCycleVal) || 1) : 1;
+    const spotCycleUnit = spot ? (spot.spotCycleUnit || "month") : "month";
+    const spotCycleRule = spot ? (spot.spotCycleRule || "1") : "1";
+    const maintainCycleVal = maintain ? (Number(maintain.maintainCycleVal) || 1) : 1;
+    const maintainCycleUnit = maintain ? (maintain.maintainCycleUnit || "month") : "month";
+    const maintainCycleRule = maintain ? (maintain.maintainCycleRule || "1") : "1";
+    return {
+      spotSchemeId: spot ? spot.id : "",
+      spotSchemeName: spot ? spot.name : "",
+      spotCycleVal: spotCycleVal,
+      spotCycleUnit: spotCycleUnit,
+      spotCycleRule: spotCycleRule,
+      spotRuleText: spot ? (spot.spotRuleText || buildCycleText(spotCycleVal, spotCycleUnit, spotCycleRule)) : buildCycleText(spotCycleVal, spotCycleUnit, spotCycleRule),
+      spotNextDate: spot ? (spot.spotNextDate || computeNextCycleDate(spotCycleVal, spotCycleUnit, spotCycleRule)) : computeNextCycleDate(spotCycleVal, spotCycleUnit, spotCycleRule),
+      maintainSchemeId: maintain ? maintain.id : "",
+      maintainSchemeName: maintain ? maintain.name : "",
+      maintainCycleVal: maintainCycleVal,
+      maintainCycleUnit: maintainCycleUnit,
+      maintainCycleRule: maintainCycleRule,
+      maintainRuleText: maintain ? (maintain.maintainRuleText || buildCycleText(maintainCycleVal, maintainCycleUnit, maintainCycleRule)) : buildCycleText(maintainCycleVal, maintainCycleUnit, maintainCycleRule),
+      maintainNextDate: maintain ? (maintain.maintainNextDate || computeNextCycleDate(maintainCycleVal, maintainCycleUnit, maintainCycleRule)) : computeNextCycleDate(maintainCycleVal, maintainCycleUnit, maintainCycleRule)
+    };
+  }
+
+  function buildDefaultAssetMeta() {
+    return {
+      assetAttr: "主设备",
+      processName: "",
+      assetCode: "",
+      assetType: "",
+      locatorCardNo: "",
+      locatorBindTime: ""
+    };
+  }
+
+  const ORG_MEMBERS = {
+    "采矿车间": ["张伟", "刘洋", "赵磊", "孙健"],
+    "选矿车间": ["陈静", "吴涛", "郑强"],
+    "安全部": ["管理员", "王强", "张伟"],
+    "机电部": ["李娜", "冯波", "钱峰"],
+    "动力站房": ["周凯", "刘洋"]
+  };
+
+  function pad(num) {
+    return String(num).padStart(2, "0");
+  }
+
+  function toDateString(date) {
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+  }
+
+  function normalizeCycleRule(unit, value) {
+    const text = String(value || "").trim();
+    if (unit === "week") return ["1", "2", "3", "4", "5", "6", "0"].includes(text) ? text : "1";
+    if (unit === "year") {
+      const matched = text.match(/^(\d{2})-(\d{2})$/);
+      if (matched) return matched[1] + "-" + matched[2];
+      return "01-01";
+    }
+    const day = parseInt(text, 10);
+    return String(day >= 1 && day <= 28 ? day : 1);
+  }
+
+  function getWeekLabel(value) {
+    return ({ "1": "周一", "2": "周二", "3": "周三", "4": "周四", "5": "周五", "6": "周六", "0": "周日" })[String(value)] || "周一";
+  }
+
+  function computeNextCycleDate(val, unit, rule) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const count = Math.max(1, parseInt(val, 10) || 1);
+    if (unit === "day") {
+      const next = new Date(today);
+      next.setDate(next.getDate() + count);
+      return toDateString(next);
+    }
+    if (unit === "week") {
+      const target = parseInt(normalizeCycleRule(unit, rule), 10);
+      const diffBase = (target - today.getDay() + 7) % 7;
+      const diff = diffBase === 0 ? count * 7 : diffBase + (count - 1) * 7;
+      const next = new Date(today);
+      next.setDate(next.getDate() + diff);
+      return toDateString(next);
+    }
+    if (unit === "month" || unit === "quarter") {
+      const step = unit === "month" ? count : count * 3;
+      const day = parseInt(normalizeCycleRule(unit, rule), 10);
+      let next = new Date(today.getFullYear(), today.getMonth(), day);
+      if (next <= today) next = new Date(today.getFullYear(), today.getMonth() + step, day);
+      return toDateString(next);
+    }
+    const yearRule = normalizeCycleRule("year", rule).split("-");
+    let next = new Date(today.getFullYear(), parseInt(yearRule[0], 10) - 1, parseInt(yearRule[1], 10));
+    if (next <= today) next = new Date(today.getFullYear() + count, parseInt(yearRule[0], 10) - 1, parseInt(yearRule[1], 10));
+    return toDateString(next);
+  }
+
+  function buildCycleText(val, unit, rule) {
+    const count = Math.max(1, parseInt(val, 10) || 1);
+    const normalized = normalizeCycleRule(unit, rule);
+    if (unit === "day") return "每" + count + "天执行";
+    if (unit === "week") return "每" + count + "周，" + getWeekLabel(normalized) + "执行";
+    if (unit === "quarter") return "每" + count + "季度，第" + normalized + "日执行";
+    if (unit === "year") return "每" + count + "年，" + normalized + "执行";
+    return "每" + count + "月，" + normalized + "日执行";
+  }
+
+  function getNextAutoTaskLabel(prefix) {
+    if (prefix === "maintain") return "保养任务";
+    return "点检任务";
+  }
+
+  function syncCycleBuilder(prefix) {
+    const unit = document.getElementById(prefix + "CycleUnit").value;
+    const ruleInput = document.getElementById(prefix + "CycleRule");
+    const prefixLabel = document.getElementById(prefix + "CyclePrefix");
+    const suffixLabel = document.getElementById(prefix + "CycleSuffix");
+    if (unit === "day") {
+      prefixLabel.style.display = "none";
+      ruleInput.style.display = "none";
+      suffixLabel.style.display = "none";
+      ruleInput.placeholder = "";
+    } else if (unit === "week") {
+      prefixLabel.style.display = "";
+      ruleInput.style.display = "";
+      suffixLabel.style.display = "";
+      prefixLabel.textContent = "在";
+      suffixLabel.textContent = "执行";
+      ruleInput.placeholder = "1-周一";
+    } else if (unit === "year") {
+      prefixLabel.style.display = "";
+      ruleInput.style.display = "";
+      suffixLabel.style.display = "";
+      prefixLabel.textContent = "在";
+      suffixLabel.textContent = "执行";
+      ruleInput.placeholder = "MM-DD";
+    } else {
+      prefixLabel.style.display = "";
+      ruleInput.style.display = "";
+      suffixLabel.style.display = "";
+      prefixLabel.textContent = "在第";
+      suffixLabel.textContent = "日执行";
+      ruleInput.placeholder = "1";
+    }
+    const hint = document.getElementById(prefix + "CycleHint");
+    const val = document.getElementById(prefix + "CycleVal").value;
+    const rule = ruleInput.value;
+    const text = buildCycleText(val, unit, rule);
+    const nextDate = computeNextCycleDate(val, unit, rule);
+    hint.textContent = "规则说明：" + text + "；下一次自动生成" + getNextAutoTaskLabel(prefix) + "的时间：" + nextDate;
+  }
+
+  function drawPseudoQrCanvas(canvas, text) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const size = 16;
+    const cell = 6;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    function hashSeed(input) {
+      let hash = 0;
+      for (let i = 0; i < input.length; i += 1) hash = (hash * 31 + input.charCodeAt(i)) >>> 0;
+      return hash || 12345;
+    }
+    let seed = hashSeed(text || "device");
+    function next() {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    }
+    function drawFinder(x, y) {
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(x, y, cell * 4, cell * 4);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x + cell, y + cell, cell * 2, cell * 2);
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(x + cell * 1.5, y + cell * 1.5, cell, cell);
+    }
+    drawFinder(0, 0);
+    drawFinder((size - 4) * cell, 0);
+    drawFinder(0, (size - 4) * cell);
+    ctx.fillStyle = "#1f2937";
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        const inFinder = (row < 4 && col < 4) || (row < 4 && col >= size - 4) || (row >= size - 4 && col < 4);
+        if (inFinder) continue;
+        if (next() > 0.55) ctx.fillRect(col * cell, row * cell, cell - 1, cell - 1);
+      }
+    }
+  }
+
+  function drawPseudoQr(canvasId, text) {
+    const canvas = document.getElementById(canvasId);
+    drawPseudoQrCanvas(canvas, text);
+  }
+
+  function downloadSelectedQRCodes() {
+    if (!selectedIds.size) {
+      alert("请先勾选需要下载二维码的设备");
+      return;
+    }
+    const devices = getDevices().filter(function(item) { return selectedIds.has(item.id); });
+    devices.forEach(function(item, index) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 96;
+      canvas.height = 96;
+      drawPseudoQrCanvas(canvas, item.code || item.name || "device");
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = (item.name || "设备") + "-" + (item.code || String(index + 1)) + "-二维码.png";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+  }
+
+  function syncMovableFields() {
+    const movable = document.getElementById("addMovable").value;
+    const moving = movable === "是";
+    document.querySelectorAll(".install-only").forEach(function(item) {
+      item.classList.toggle("hidden", moving);
+    });
+    document.querySelectorAll(".locator-only").forEach(function(item) {
+      item.classList.toggle("hidden", !moving);
+    });
+    if (moving) {
+      document.getElementById("addInstallSite").value = "";
+    } else {
+      document.getElementById("addLocation").value = "";
+      document.getElementById("addLocatorCard").value = "";
+      document.getElementById("locatorBindHint").textContent = "移动设备可绑定定位卡，便于后续位置跟踪。";
+    }
+  }
+
+  function bindLocatorCard() {
+    const code = document.getElementById("addCode").value.trim() || buildNextDeviceCode();
+    const suffix = code.replace(/[^A-Za-z0-9]/g, "").slice(-8) || "00000001";
+    const cardNo = "DWK-" + suffix;
+    document.getElementById("addLocatorCard").value = cardNo;
+    document.getElementById("addLocation").value = (document.getElementById("addArea").value.trim() || "设备区") + " - 实时定位点";
+    document.getElementById("locatorBindHint").textContent = "已绑定定位卡，可在查看页中查看定位卡信息。";
+  }
+
+  function setInstallLocation() {
+    const base = document.getElementById("addArea").value.trim() || "设备区";
+    const nextLocation = base + " - 设备安装点";
+    document.getElementById("addInstallSite").value = nextLocation;
+  }
+
+  function getDefaultDevices() {
+    return [
+      {
+        id: 1,
+        major: "机电设备",
+        type: "矿用运输设备",
+        name: "运输车",
+        code: "YSCCHS7807",
+        model: "UQ-12",
+        dept: "安全部",
+        location: "X区运输巷",
+        status: "正常运行",
+        tone: "running",
+        owner: "张伟",
+        inUseDate: "2024-11-11",
+        area: "一采区",
+        installSite: "运输大巷",
+        movable: "是",
+        vendor: "武汉矿机厂",
+        manufactureDate: "2024-06-18",
+        factoryCode: "CC20240618021",
+        lifeYears: "8",
+        weight: "12t",
+        power: "90kW",
+        params: "载重 12 吨",
+        desc: "用于井下矿石运输，支持点检、巡检与维修记录关联。",
+        createTime: "2024-11-11 08:51",
+        ...buildDefaultSchemeBinding("机电设备", "矿用运输设备"),
+        ...buildDefaultAssetMeta()
+      },
+      {
+        id: 2,
+        major: "机电设备",
+        type: "采掘设备",
+        name: "采煤台车",
+        code: "CMTC-2201",
+        model: "CM-8",
+        dept: "选矿车间",
+        location: "采区东侧",
+        status: "带病运行",
+        tone: "maintain",
+        owner: "陈静",
+        inUseDate: "2024-08-03",
+        area: "东采区",
+        installSite: "采区工作面",
+        movable: "是",
+        vendor: "襄阳重工",
+        manufactureDate: "2024-05-09",
+        factoryCode: "CM20240509018",
+        lifeYears: "6",
+        weight: "18t",
+        power: "132kW",
+        params: "载重 8 吨",
+        desc: "井下采装联合作业设备。",
+        createTime: "2024-08-03 10:20",
+        ...buildDefaultSchemeBinding("机电设备", "采掘设备"),
+        ...buildDefaultAssetMeta()
+      },
+      {
+        id: 3,
+        major: "特种设备",
+        type: "锅炉",
+        name: "蒸汽锅炉",
+        code: "GL-0092",
+        model: "DZL4-1.25",
+        dept: "机电部",
+        location: "动力站房",
+        status: "维修中",
+        tone: "repair",
+        owner: "李娜",
+        inUseDate: "2023-10-01",
+        area: "厂区动力区",
+        installSite: "锅炉间 1 号位",
+        movable: "否",
+        vendor: "河南锅炉厂",
+        manufactureDate: "2023-07-16",
+        factoryCode: "GL20230716003",
+        lifeYears: "10",
+        weight: "26t",
+        power: "220kW",
+        params: "额定蒸发量 4t/h",
+        desc: "厂区蒸汽供应设备。",
+        createTime: "2023-10-01 09:30",
+        ...buildDefaultSchemeBinding("特种设备", "锅炉"),
+        ...buildDefaultAssetMeta()
+      },
+      {
+        id: 4,
+        major: "电气设备",
+        type: "电动机",
+        name: "主提升电机",
+        code: "DJ-1008",
+        model: "YB3-315",
+        dept: "机电部",
+        location: "主井提升房",
+        status: "报废",
+        tone: "scrap",
+        owner: "王强",
+        inUseDate: "2019-04-18",
+        area: "主井系统",
+        installSite: "提升房电机位",
+        movable: "否",
+        vendor: "湘潭电机",
+        manufactureDate: "2019-01-11",
+        factoryCode: "DJ20190111008",
+        lifeYears: "5",
+        weight: "3.4t",
+        power: "315kW",
+        params: "防爆等级 ExdI Mb",
+        desc: "主井提升系统核心驱动设备。",
+        createTime: "2019-04-18 14:10",
+        ...buildDefaultSchemeBinding("电气设备", "供电设备"),
+        ...buildDefaultAssetMeta()
+      },
+      {
+        id: 5,
+        major: "特种设备",
+        type: "厂内专用机动车辆",
+        name: "叉车",
+        code: "CC-0016",
+        model: "FD30",
+        dept: "安全部",
+        location: "仓储区",
+        status: "备用",
+        tone: "ready",
+        owner: "刘洋",
+        inUseDate: "2024-05-20",
+        area: "仓储区",
+        installSite: "仓储库位",
+        movable: "是",
+        vendor: "合力叉车",
+        manufactureDate: "2024-03-12",
+        factoryCode: "CC20240312016",
+        lifeYears: "8",
+        weight: "4.2t",
+        power: "55kW",
+        params: "额定载重 3 吨",
+        desc: "厂内物资转运设备。",
+        createTime: "2024-05-20 15:08",
+        ...buildDefaultSchemeBinding("特种设备", "厂内专用机动车辆"),
+        ...buildDefaultAssetMeta()
+      }
+    ];
+  }
+
+  function getExcavationSeedDevices() {
+    return [
+      { major: "机电设备", type: "采掘设备", name: "竖井钻机", code: "CJ-0001", model: "SJZJ-01", dept: "采矿车间", location: "竖井作业区", status: "正常运行", tone: "running", owner: "张伟", inUseDate: "2026-04-07", area: "一采区", installSite: "竖井作业面", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-08", factoryCode: "CJ20251208001", lifeYears: "8", weight: "15t", power: "132kW", params: "竖井钻进设备", desc: "采掘设备分类下的钻井设备。", createTime: "2026-04-07 09:00" },
+      { major: "机电设备", type: "采掘设备", name: "动力头钻机", code: "CJ-0002", model: "DLTZJ-02", dept: "采矿车间", location: "东翼掘进面", status: "正常运行", tone: "running", owner: "陈静", inUseDate: "2026-04-07", area: "东采区", installSite: "掘进头部位", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-10", factoryCode: "CJ20251210002", lifeYears: "8", weight: "13t", power: "110kW", params: "动力头钻进设备", desc: "采掘设备分类下的钻井设备。", createTime: "2026-04-07 09:05" },
+      { major: "机电设备", type: "采掘设备", name: "天井钻机", code: "CJ-0003", model: "TJZJ-03", dept: "采矿车间", location: "天井作业区", status: "正常运行", tone: "running", owner: "李娜", inUseDate: "2026-04-07", area: "二采区", installSite: "天井施工点", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-12", factoryCode: "CJ20251212003", lifeYears: "8", weight: "14t", power: "125kW", params: "天井钻进设备", desc: "采掘设备分类下的钻井设备。", createTime: "2026-04-07 09:10" },
+      { major: "机电设备", type: "采掘设备", name: "部分断面掘进机", code: "CJ-0004", model: "BFDM-04", dept: "采矿车间", location: "北翼巷道", status: "正常运行", tone: "running", owner: "王强", inUseDate: "2026-04-07", area: "北采区", installSite: "巷道工作面", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-15", factoryCode: "CJ20251215004", lifeYears: "8", weight: "20t", power: "160kW", params: "巷道掘进设备", desc: "采掘设备分类下的巷道掘进设备。", createTime: "2026-04-07 09:15" },
+      { major: "机电设备", type: "采掘设备", name: "悬臂式隧道掘进机", code: "CJ-0005", model: "XBSD-05", dept: "采矿车间", location: "西翼巷道", status: "正常运行", tone: "running", owner: "刘洋", inUseDate: "2026-04-07", area: "西采区", installSite: "隧道作业面", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-18", factoryCode: "CJ20251218005", lifeYears: "8", weight: "22t", power: "180kW", params: "悬臂式掘进设备", desc: "采掘设备分类下的巷道掘进设备。", createTime: "2026-04-07 09:20" },
+      { major: "机电设备", type: "采掘设备", name: "纵轴式掘进机", code: "CJ-0006", model: "ZZZ-06", dept: "采矿车间", location: "西翼巷道", status: "备用", tone: "ready", owner: "刘洋", inUseDate: "2026-04-07", area: "西采区", installSite: "隧道作业面", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-19", factoryCode: "CJ20251219006", lifeYears: "8", weight: "21t", power: "175kW", params: "纵轴式掘进设备", desc: "采掘设备分类下的悬臂式隧道掘进机细分设备。", createTime: "2026-04-07 09:25" },
+      { major: "机电设备", type: "采掘设备", name: "横轴式掘进机", code: "CJ-0007", model: "HZZ-07", dept: "采矿车间", location: "西翼巷道", status: "备用", tone: "ready", owner: "赵磊", inUseDate: "2026-04-07", area: "西采区", installSite: "隧道作业面", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-20", factoryCode: "CJ20251220007", lifeYears: "8", weight: "21t", power: "175kW", params: "横轴式掘进设备", desc: "采掘设备分类下的悬臂式隧道掘进机细分设备。", createTime: "2026-04-07 09:30" },
+      { major: "机电设备", type: "采掘设备", name: "全断面掘进机", code: "CJ-0008", model: "QDM-08", dept: "采矿车间", location: "主运输巷", status: "正常运行", tone: "running", owner: "孙健", inUseDate: "2026-04-07", area: "主井系统", installSite: "主运输巷工作面", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-22", factoryCode: "CJ20251222008", lifeYears: "8", weight: "28t", power: "220kW", params: "全断面掘进设备", desc: "采掘设备分类下的巷道掘进设备。", createTime: "2026-04-07 09:35" },
+      { major: "机电设备", type: "采掘设备", name: "巷道掘进钻装机", code: "CJ-0009", model: "JJZZ-09", dept: "采矿车间", location: "副运输巷", status: "正常运行", tone: "running", owner: "周凯", inUseDate: "2026-04-07", area: "副井系统", installSite: "副运输巷工作面", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-25", factoryCode: "CJ20251225009", lifeYears: "8", weight: "24t", power: "200kW", params: "钻装一体设备", desc: "采掘设备分类下的巷道掘进设备。", createTime: "2026-04-07 09:40" },
+      { major: "机电设备", type: "采掘设备", name: "凿岩台车", code: "CJ-0010", model: "ZYTC-10", dept: "采矿车间", location: "掘进迎头", status: "正常运行", tone: "running", owner: "吴涛", inUseDate: "2026-04-07", area: "一采区", installSite: "迎头作业面", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-28", factoryCode: "CJ20251228010", lifeYears: "8", weight: "18t", power: "150kW", params: "凿岩作业设备", desc: "采掘设备分类下的巷道掘进设备。", createTime: "2026-04-07 09:45" },
+      { major: "机电设备", type: "采掘设备", name: "撬毛台车", code: "CJ-0011", model: "QMTC-11", dept: "采矿车间", location: "井下作业区", status: "正常运行", tone: "running", owner: "郑强", inUseDate: "2026-04-07", area: "二采区", installSite: "采场边帮", movable: "是", vendor: "矿山装备厂", manufactureDate: "2025-12-30", factoryCode: "CJ20251230011", lifeYears: "8", weight: "12t", power: "90kW", params: "撬毛作业设备", desc: "采掘设备分类下的辅助作业设备。", createTime: "2026-04-07 09:50" },
+      { major: "机电设备", type: "采掘设备", name: "锚杆台车", code: "CJ-0012", model: "MGTC-12", dept: "采矿车间", location: "支护作业区", status: "正常运行", tone: "running", owner: "冯波", inUseDate: "2026-04-07", area: "二采区", installSite: "巷道支护面", movable: "是", vendor: "矿山装备厂", manufactureDate: "2026-01-02", factoryCode: "CJ20260102012", lifeYears: "8", weight: "16t", power: "120kW", params: "锚杆支护设备", desc: "采掘设备分类下的辅助作业设备。", createTime: "2026-04-07 09:55" },
+      { major: "机电设备", type: "采掘设备", name: "锯切机", code: "CJ-0013", model: "JQJ-13", dept: "采矿车间", location: "切割作业点", status: "备用", tone: "ready", owner: "钱峰", inUseDate: "2026-04-07", area: "一采区", installSite: "切割平台", movable: "是", vendor: "矿山装备厂", manufactureDate: "2026-01-05", factoryCode: "CJ20260105013", lifeYears: "8", weight: "9t", power: "75kW", params: "锯切作业设备", desc: "采掘设备分类下的切割设备。", createTime: "2026-04-07 10:00" }
+    ];
+  }
+
+  function createSeedDevice(options) {
+    return {
+      major: "机电设备",
+      type: "装载设备",
+      name: "",
+      code: "",
+      model: "KSB-01",
+      dept: "采矿车间",
+      location: "井下作业区",
+      status: "正常运行",
+      tone: "running",
+      owner: "管理员",
+      inUseDate: "2026-04-07",
+      area: "一采区",
+      installSite: "井下设备作业点",
+      movable: "是",
+      vendor: "矿山装备厂",
+      manufactureDate: "2026-01-10",
+      factoryCode: "",
+      lifeYears: "8",
+      weight: "12t",
+      power: "90kW",
+      params: "矿山设备",
+      desc: "",
+      createTime: "2026-04-07 10:05",
+      ...buildDefaultSchemeBinding(options.major || "机电设备", options.type || "装载设备"),
+      ...buildDefaultAssetMeta(),
+      ...options
+    };
+  }
+
+  function getLoadingSeedDevices() {
+    const names = ["单斗挖掘机", "轮斗挖掘机", "装岩机", "装运机", "铲运机", "铲斗式装载机", "连续式装载机", "抓岩机", "电耙"];
+    return names.map(function(name, index) {
+      const number = String(index + 1).padStart(4, "0");
+      return createSeedDevice({
+        type: "装载设备",
+        name: name,
+        code: "ZZ-" + number,
+        model: "ZZSB-" + String(index + 1).padStart(2, "0"),
+        location: "装载作业区",
+        installSite: "装载作业面",
+        owner: ["张伟", "陈静", "李娜", "王强", "刘洋", "赵磊", "孙健", "周凯", "吴涛"][index],
+        factoryCode: "ZZ202601" + String(index + 1).padStart(2, "0"),
+        params: "装载作业设备",
+        desc: "装载设备分类下的设备档案。"
+      });
+    });
+  }
+
+  function getLiftingSeedDevices() {
+    const names = ["摩擦式提升机", "缠绕式提升机", "矿用提升", "辅助绞车", "矿用电梯"];
+    return names.map(function(name, index) {
+      const number = String(index + 1).padStart(4, "0");
+      return createSeedDevice({
+        type: "提升设备",
+        name: name,
+        code: "TS-" + number,
+        model: "TSSB-" + String(index + 1).padStart(2, "0"),
+        location: "提升系统区域",
+        installSite: "井口提升位",
+        movable: index === 4 ? "否" : "是",
+        owner: ["郑强", "冯波", "钱峰", "张伟", "陈静"][index],
+        factoryCode: "TS202601" + String(index + 1).padStart(2, "0"),
+        params: "提升作业设备",
+        desc: "提升设备分类下的设备档案。"
+      });
+    });
+  }
+
+  function getTransportSeedDevices() {
+    const configs = [
+      { name: "电机车", location: "地下窄轨运输巷", installSite: "窄轨运输线" },
+      { name: "矿车", location: "地下窄轨运输巷", installSite: "窄轨运输线" },
+      { name: "斜井人车", location: "斜井运输区", installSite: "斜井轨道" },
+      { name: "平巷人车", location: "平巷运输区", installSite: "平巷轨道" },
+      { name: "平板车", location: "地下窄轨运输巷", installSite: "窄轨运输线" },
+      { name: "运矿车", location: "地下无轨运输巷", installSite: "无轨运输线" },
+      { name: "无轨人车", location: "地下无轨运输巷", installSite: "无轨运输线" },
+      { name: "材料车", location: "地下无轨运输巷", installSite: "无轨运输线" },
+      { name: "架空索道", location: "吊挂运输区", installSite: "索道运输线", movable: "否" },
+      { name: "猴车", location: "吊挂运输区", installSite: "乘人运输线", movable: "否" },
+      { name: "带式输送机", location: "输送系统区域", installSite: "带式输送线", movable: "否" }
+    ];
+    return configs.map(function(item, index) {
+      const number = String(index + 1).padStart(4, "0");
+      return createSeedDevice({
+        type: "矿用运输设备",
+        name: item.name,
+        code: "YS-" + number,
+        model: "YSSB-" + String(index + 1).padStart(2, "0"),
+        location: item.location,
+        installSite: item.installSite,
+        movable: item.movable || "是",
+        owner: ["李娜", "王强", "刘洋", "赵磊", "孙健", "周凯", "吴涛", "郑强", "冯波", "钱峰", "张伟"][index],
+        factoryCode: "YS202601" + String(index + 1).padStart(2, "0"),
+        params: "矿用运输设备",
+        desc: "矿用运输设备分类下的设备档案。"
+      });
+    });
+  }
+
+  function getElectricalSeedDevices() {
+    const configs = [
+      { type: "供电设备", names: ["变压器", "配电柜", "发电机"], location: "供电系统区域", params: "供电设备" },
+      { type: "压风设备", names: ["空气压缩机", "储气罐"], location: "压风系统区域", params: "压风设备" },
+      { type: "通风设备", names: ["主通风机", "辅助通风机", "局部通风机"], location: "通风系统区域", params: "通风设备" },
+      { type: "排水设备", names: ["水泵"], location: "排水系统区域", params: "排水设备" }
+    ];
+    const devices = [];
+    let seq = 1;
+    configs.forEach(function(group) {
+      group.names.forEach(function(name) {
+        const number = String(seq).padStart(4, "0");
+        devices.push(createSeedDevice({
+          major: "电气设备",
+          type: group.type,
+          name: name,
+          code: "DQ-" + number,
+          model: "DQSB-" + String(seq).padStart(2, "0"),
+          dept: "机电部",
+          location: group.location,
+          installSite: group.location,
+          movable: name === "储气罐" || name === "变压器" || name === "配电柜" ? "否" : "是",
+          owner: ["陈静", "李娜", "王强", "刘洋", "赵磊", "孙健", "周凯", "吴涛", "郑强"][seq - 1] || "管理员",
+          factoryCode: "DQ202601" + String(seq).padStart(2, "0"),
+          params: group.params,
+          desc: group.type + "分类下的设备档案。",
+          weight: "10t",
+          power: "110kW"
+        }));
+        seq += 1;
+      });
+    });
+    return devices;
+  }
+
+  function getSpecialSeedDevices() {
+    const names = ["锅炉", "压力容器", "气瓶", "压力管道", "电梯", "起重机械", "客运索道", "大型游乐设施", "厂内专用机动车辆"];
+    return names.map(function(name, index) {
+      const number = String(index + 1).padStart(4, "0");
+      return createSeedDevice({
+        major: "特种设备",
+        type: name,
+        name: name,
+        code: "TZ-" + number,
+        model: "TZSB-" + String(index + 1).padStart(2, "0"),
+        dept: "机电部",
+        location: "特种设备区域",
+        installSite: "特种设备安装点",
+        movable: ["气瓶", "厂内专用机动车辆"].includes(name) ? "是" : "否",
+        owner: ["张伟", "陈静", "李娜", "王强", "刘洋", "赵磊", "孙健", "周凯", "吴涛"][index],
+        factoryCode: "TZ202601" + String(index + 1).padStart(2, "0"),
+        params: name + "设备",
+        desc: "特种设备分类下的设备档案。",
+        weight: "12t",
+        power: "95kW"
+      });
+    });
+  }
+
+  function getStatusDemoDevices() {
+    return [
+      createSeedDevice({
+        major: "机电设备",
+        type: "装载设备",
+        name: "装载机",
+        code: "JD-0015",
+        model: "ZL-50",
+        dept: "采矿车间",
+        location: "装载作业区",
+        installSite: "装载作业区 1 号位",
+        movable: "是",
+        status: "带病运行",
+        tone: "maintain",
+        owner: "赵磊",
+        factoryCode: "JD20260115",
+        params: "装载设备",
+        desc: "带病运行示例数据。",
+        weight: "16t",
+        power: "160kW"
+      }),
+      createSeedDevice({
+        major: "特种设备",
+        type: "压力容器",
+        name: "储气罐组",
+        code: "TZ-0011",
+        model: "CQG-10",
+        dept: "机电部",
+        location: "压风站",
+        installSite: "压风站 2 号位",
+        movable: "否",
+        status: "带病运行",
+        tone: "maintain",
+        owner: "周凯",
+        factoryCode: "TZ20260111",
+        params: "压力容器",
+        desc: "带病运行示例数据。",
+        weight: "9t",
+        power: "75kW"
+      }),
+      createSeedDevice({
+        major: "电气设备",
+        type: "通风设备",
+        name: "主通风机",
+        code: "DQ-0010",
+        model: "DQSB-10",
+        dept: "机电部",
+        location: "通风系统区域",
+        installSite: "主通风机房",
+        movable: "否",
+        status: "维修中",
+        tone: "repair",
+        owner: "冯波",
+        factoryCode: "DQ20260110",
+        params: "通风设备",
+        desc: "维修中示例数据。",
+        weight: "10t",
+        power: "110kW"
+      }),
+      createSeedDevice({
+        major: "机电设备",
+        type: "排水设备",
+        name: "主排水泵",
+        code: "JD-0016",
+        model: "PSB-06",
+        dept: "机电部",
+        location: "排水泵房",
+        installSite: "排水泵房 3 号位",
+        movable: "否",
+        status: "维修中",
+        tone: "repair",
+        owner: "吴涛",
+        factoryCode: "JD20260116",
+        params: "排水设备",
+        desc: "维修中示例数据。",
+        weight: "8t",
+        power: "90kW"
+      }),
+      createSeedDevice({
+        major: "特种设备",
+        type: "起重机械",
+        name: "起重机械",
+        code: "TZ-0010",
+        model: "TZSB-10",
+        dept: "机电部",
+        location: "特种设备区域",
+        installSite: "起重设备区",
+        movable: "否",
+        status: "报废",
+        tone: "scrap",
+        owner: "钱峰",
+        factoryCode: "TZ20260110",
+        params: "起重机械设备",
+        desc: "已报废示例数据。",
+        weight: "12t",
+        power: "95kW"
+      })
+    ];
+  }
+
+  function getDualRiskSeedList() {
+    return [
+      { id: "dc-risk-1", name: "机电设备检修作业", riskLevel: "red", engineeringMeasures: "设置防护栏及防护罩；关键区域加装联锁与急停装置。", managementMeasures: "作业前审批与风险交底；落实两票三制；作业全过程监护。"},
+      { id: "dc-risk-2", name: "动火作业（设备设施）", riskLevel: "orange", engineeringMeasures: "设置动火隔离与防火毯；配置灭火器材；清除周边可燃物。", managementMeasures: "动火票审批；气体检测合格后作业；专人监护与作业后复查。"},
+      { id: "dc-risk-3", name: "高处检修作业", riskLevel: "yellow", engineeringMeasures: "设置安全防护网/护栏；使用合格登高设备；防坠落装置齐全。", managementMeasures: "人员持证上岗；高处作业票；恶劣天气停止作业。"}
+    ];
+  }
+
+  function loadDualRiskPoints() {
+    try {
+      const raw = localStorage.getItem(DUAL_RISK_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    } catch (e) {}
+    const seed = getDualRiskSeedList();
+    localStorage.setItem(DUAL_RISK_STORAGE_KEY, JSON.stringify(seed));
+    return seed;
+  }
+
+  function renderDualRiskOptions(selectedId) {
+    const select = document.getElementById("addDualRiskPoint");
+    if (!select) return;
+    const list = loadDualRiskPoints();
+    const options = ['<option value="">不选择，手动填写</option>']
+      .concat(list.map(function(item) { return '<option value="' + item.id + '">' + item.name + "</option>"; }));
+    select.innerHTML = options.join("");
+    select.value = selectedId || "";
+  }
+
+  function onDualRiskPointChange(id) {
+    const list = loadDualRiskPoints();
+    const picked = list.find(function(item) { return String(item.id) === String(id); });
+    if (!picked) return;
+    document.getElementById("addRiskLevel").value = picked.riskLevel || "blue";
+    document.getElementById("addEngineeringMeasures").value = picked.engineeringMeasures || "";
+    document.getElementById("addManagementMeasures").value = picked.managementMeasures || "";
+    syncRiskLevelHint();
+  }
+
+  function showMarkerNote(event, key) {
+    const note = MARKER_NOTES[key];
+    if (!note) return;
+    const pop = document.getElementById("markerPopover");
+    const title = document.getElementById("markerPopoverTitle");
+    const body = document.getElementById("markerPopoverBody");
+    if (!pop || !title || !body) return;
+    title.textContent = note.title;
+    body.textContent = note.body;
+    const rect = event && event.target ? event.target.getBoundingClientRect() : null;
+    const width = 380;
+    const margin = 12;
+    let left = rect ? (rect.left + rect.width + margin) : margin;
+    let top = rect ? (rect.top - 10) : margin;
+    const maxLeft = window.innerWidth - width - margin;
+    if (left > maxLeft) left = Math.max(margin, rect ? (rect.left - width - margin) : margin);
+    if (top + 180 > window.innerHeight - margin) top = Math.max(margin, window.innerHeight - 180 - margin);
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+    pop.classList.add("active");
+  }
+
+  function hideMarkerNote() {
+    const pop = document.getElementById("markerPopover");
+    if (pop) pop.classList.remove("active");
+  }
+
+  function mergeSeedDevices(devices) {
+    const list = Array.isArray(devices) ? devices.slice() : [];
+    const existingCodes = new Set(list.map(function(item) { return item.code; }));
+    let maxId = list.reduce(function(max, item) {
+      return Math.max(max, Number(item.id) || 0);
+    }, 0);
+    let changed = false;
+
+    []
+      .concat(
+        getExcavationSeedDevices(),
+        getLoadingSeedDevices(),
+        getLiftingSeedDevices(),
+        getTransportSeedDevices(),
+        getElectricalSeedDevices(),
+        getSpecialSeedDevices(),
+        getStatusDemoDevices()
+      )
+      .forEach(function(item) {
+      if (existingCodes.has(item.code)) return;
+      maxId += 1;
+      list.push({ id: maxId, ...item });
+      existingCodes.add(item.code);
+      changed = true;
+      });
+
+    return { list: list, changed: changed };
+  }
+
+  function loadDevices() {
+    const raw = localStorage.getItem(STORAGE_KEY_V2) || localStorage.getItem(STORAGE_KEY_V1);
+    if (!raw) {
+      const mergedDefaults = mergeSeedDevices(getDefaultDevices()).list;
+      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(mergedDefaults));
+      localStorage.setItem(STORAGE_KEY_V1, JSON.stringify(mergedDefaults));
+      return mergedDefaults;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      const merged = mergeSeedDevices(parsed);
+      if (merged.changed) {
+        localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(merged.list));
+        localStorage.setItem(STORAGE_KEY_V1, JSON.stringify(merged.list));
+      }
+      return merged.list;
+    } catch (error) {
+      const mergedDefaults = mergeSeedDevices(getDefaultDevices()).list;
+      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(mergedDefaults));
+      localStorage.setItem(STORAGE_KEY_V1, JSON.stringify(mergedDefaults));
+      return mergedDefaults;
+    }
+  }
+
+  function saveDevices(data) {
+    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(data));
+    localStorage.setItem(STORAGE_KEY_V1, JSON.stringify(data));
+  }
+
+  function getDevices() {
+    return loadDevices();
+  }
+
+  function getImportTypeOptions() {
+    const options = getTypeOptionsByCurrentLedger().map(function(item) { return item.name; });
+    if (options.length) return options;
+    return Array.from(new Set(getDevices().filter(function(item) {
+      return item.major === currentLedger.major;
+    }).map(function(item) {
+      return item.type;
+    }))).filter(Boolean);
+  }
+
+  function buildImportSuggestCode(offset) {
+    const prefix = buildDeviceCodePrefix();
+    const devices = getDevices().filter(function(item) {
+      return item.major === currentLedger.major;
+    });
+    let maxNum = 0;
+    devices.forEach(function(item) {
+      const matched = String(item.code || "").match(/(\d+)$/);
+      if (!matched) return;
+      maxNum = Math.max(maxNum, parseInt(matched[1], 10));
+    });
+    return prefix + "-" + String(maxNum + offset + 1).padStart(4, "0");
+  }
+
+  function buildImportSeedRows() {
+    const types = getImportTypeOptions();
+    const firstType = types[0] || "";
+    const secondType = types[1] || firstType;
+    const scopedDevices = getDevices().filter(function(item) {
+      return item.major === currentLedger.major;
+    });
+    const duplicateCode = scopedDevices[0] ? scopedDevices[0].code : buildImportSuggestCode(2);
+    const sampleNames = currentLedger.major === "电气设备"
+      ? ["备用变压器", "高压配电柜", "井下照明配电箱", "移动控制柜"]
+      : currentLedger.major === "特种设备"
+      ? ["锅炉辅机", "起重行车", "压力容器 A1", "气瓶组"]
+      : ["装载机 05", "转载皮带机", "掘进台车 02", "运输绞车 03"];
+    return [
+      { selected: true, major: currentLedger.major, type: firstType, name: sampleNames[0], code: buildImportSuggestCode(0) },
+      { selected: true, major: currentLedger.major, type: secondType, name: sampleNames[1], code: buildImportSuggestCode(1) },
+      { selected: false, major: currentLedger.major, type: firstType, name: sampleNames[2], code: duplicateCode },
+      { selected: false, major: currentLedger.major, type: secondType, name: "", code: buildImportSuggestCode(3) }
+    ];
+  }
+
+  function getImportRowErrors(row, index) {
+    const errors = [];
+    const type = String(row.type || "").trim();
+    const name = String(row.name || "").trim();
+    const code = String(row.code || "").trim();
+    if (!type) errors.push("设备类型不能为空");
+    if (!name) errors.push("设备名称不能为空");
+    if (!code) errors.push("设备编号不能为空");
+    const devices = getDevices().filter(function(item) {
+      return item.major === currentLedger.major;
+    });
+    if (code && devices.some(function(item) { return item.code === code; })) {
+      errors.push("设备编号已存在");
+    }
+    if (code && importDraftRows.some(function(item, rowIndex) {
+      return rowIndex !== index && String(item.code || "").trim() === code;
+    })) {
+      errors.push("本次导入中设备编号重复");
+    }
+    return errors;
+  }
+
+  function getImportGroupedRows() {
+    const validRows = [];
+    const invalidRows = [];
+    importDraftRows.forEach(function(row, index) {
+      const currentRow = { ...row, _index: index, errors: getImportRowErrors(row, index) };
+      if (currentRow.errors.length) invalidRows.push(currentRow);
+      else validRows.push(currentRow);
+    });
+    return { validRows: validRows, invalidRows: invalidRows };
+  }
+
+  function renderImportConfirmTable() {
+    const grouped = getImportGroupedRows();
+    const rows = importModalTab === "valid" ? grouped.validRows : grouped.invalidRows;
+    const head = document.getElementById("importConfirmHead");
+    const body = document.getElementById("importConfirmBody");
+    const empty = document.getElementById("importConfirmEmpty");
+    document.getElementById("validCount").textContent = "(" + grouped.validRows.length + ")";
+    document.getElementById("invalidCount").textContent = "(" + grouped.invalidRows.length + ")";
+    document.getElementById("importTabValid").classList.toggle("active", importModalTab === "valid");
+    document.getElementById("importTabInvalid").classList.toggle("active", importModalTab === "invalid");
+
+    if (importModalTab === "valid") {
+      head.innerHTML = [
+        '<th style="width:6%;"><input class="import-row-check" type="checkbox" onchange="toggleSelectAllImportRows(this.checked)" ' + (grouped.validRows.length && grouped.validRows.every(function(item) { return item.selected; }) ? "checked" : "") + '></th>',
+        '<th style="width:8%;">行号</th>',
+        '<th style="width:18%;">设备大类*</th>',
+        '<th style="width:22%;">设备类型*</th>',
+        '<th style="width:24%;">设备名称*</th>',
+        '<th style="width:22%;">设备编号*</th>'
+      ].join("");
+    } else {
+      head.innerHTML = [
+        '<th style="width:8%;">行号</th>',
+        '<th style="width:16%;">设备大类*</th>',
+        '<th style="width:18%;">设备类型*</th>',
+        '<th style="width:20%;">设备名称*</th>',
+        '<th style="width:18%;">设备编号*</th>',
+        '<th style="width:24%;">错误原因</th>'
+      ].join("");
+    }
+
+    if (!rows.length) {
+      body.innerHTML = "";
+      empty.style.display = "block";
+      return;
+    }
+
+    empty.style.display = "none";
+    const typeOptions = getImportTypeOptions();
+    body.innerHTML = rows.map(function(row, orderIndex) {
+      const typeSelect = '<select class="import-cell-select" onchange="setImportDraftField(' + row._index + ', \'type\', this.value)">' +
+        '<option value="">请选择</option>' +
+        typeOptions.map(function(item) {
+          return '<option value="' + escapeHtml(item) + '"' + (item === row.type ? " selected" : "") + '>' + escapeHtml(item) + '</option>';
+        }).join("") +
+        '</select>';
+      const nameInput = '<input class="import-cell-input" type="text" value="' + escapeHtml(row.name || "") + '" onchange="setImportDraftField(' + row._index + ', \'name\', this.value)" placeholder="请输入设备名称">';
+      const codeInput = '<input class="import-cell-input" type="text" value="' + escapeHtml(row.code || "") + '" onchange="setImportDraftField(' + row._index + ', \'code\', this.value)" placeholder="请输入设备编号">';
+      if (importModalTab === "valid") {
+        return [
+          "<tr>",
+          '<td><input class="import-row-check" type="checkbox" ' + (row.selected ? "checked" : "") + ' onchange="toggleImportDraftRow(' + row._index + ', this.checked)"></td>',
+          '<td>' + String(orderIndex + 1) + '</td>',
+          '<td><input class="import-cell-input" type="text" value="' + escapeHtml(row.major || currentLedger.major) + '" readonly></td>',
+          '<td>' + typeSelect + '</td>',
+          '<td>' + nameInput + '</td>',
+          '<td>' + codeInput + '</td>',
+          "</tr>"
+        ].join("");
+      }
+      return [
+        '<tr class="error-row">',
+        '<td>' + String(orderIndex + 1) + '</td>',
+        '<td><input class="import-cell-input" type="text" value="' + escapeHtml(row.major || currentLedger.major) + '" readonly></td>',
+        '<td>' + typeSelect + '</td>',
+        '<td>' + nameInput + '</td>',
+        '<td>' + codeInput + '</td>',
+        '<td><div class="import-error-text">' + row.errors.map(escapeHtml).join("<br>") + '</div></td>',
+        "</tr>"
+      ].join("");
+    }).join("");
+  }
+
+  function openImportConfirmModal() {
+    if (!importUploadFile) {
+      alert("请先上传 Excel 文件");
+      return;
+    }
+    importDraftRows = buildImportSeedRows();
+    importModalTab = "valid";
+    renderImportConfirmTable();
+    closeImportUploadModal();
+    document.getElementById("importConfirmModal").classList.add("active");
+  }
+
+  function closeImportConfirmModal() {
+    document.getElementById("importConfirmModal").classList.remove("active");
+  }
+
+  function openImportUploadModal() {
+    importUploadFile = null;
+    document.getElementById("importExcelInput").value = "";
+    document.getElementById("importUploadFileName").textContent = "尚未选择文件";
+    document.getElementById("importUploadModal").classList.add("active");
+  }
+
+  function closeImportUploadModal() {
+    document.getElementById("importUploadModal").classList.remove("active");
+  }
+
+  function triggerImportExcel() {
+    document.getElementById("importExcelInput").click();
+  }
+
+  function handleImportExcelChange(event) {
+    const file = event.target.files && event.target.files[0];
+    importUploadFile = file || null;
+    document.getElementById("importUploadFileName").textContent = file ? file.name : "尚未选择文件";
+  }
+
+  function switchImportConfirmTab(tab) {
+    importModalTab = tab;
+    renderImportConfirmTable();
+  }
+
+  function setImportDraftField(index, field, value) {
+    if (!importDraftRows[index]) return;
+    importDraftRows[index][field] = String(value || "").trim();
+    renderImportConfirmTable();
+  }
+
+  function toggleImportDraftRow(index, checked) {
+    if (!importDraftRows[index]) return;
+    importDraftRows[index].selected = checked;
+    renderImportConfirmTable();
+  }
+
+  function toggleSelectAllImportRows(checked) {
+    getImportGroupedRows().validRows.forEach(function(row) {
+      importDraftRows[row._index].selected = checked;
+    });
+    renderImportConfirmTable();
+  }
+
+  function confirmImportDevices() {
+    const grouped = getImportGroupedRows();
+    const selectedRows = grouped.validRows.filter(function(row) { return row.selected; });
+    if (!selectedRows.length) {
+      alert("请至少勾选一条正常数据后再导入");
+      return;
+    }
+    const devices = getDevices();
+    let maxId = devices.reduce(function(max, item) {
+      return Math.max(max, Number(item.id) || 0);
+    }, 0);
+    const defaultDept = currentLedger.major === "特种设备" || currentLedger.major === "电气设备" ? "机电部" : "采矿车间";
+    const defaultOwner = (ORG_MEMBERS[defaultDept] || ["管理员"])[0] || "管理员";
+    const importedRows = selectedRows.map(function(row) {
+      maxId += 1;
+      return {
+        id: maxId,
+        ...createSeedDevice({
+          major: currentLedger.major,
+          type: row.type.trim(),
+          name: row.name.trim(),
+          code: row.code.trim(),
+          dept: defaultDept,
+          owner: defaultOwner,
+          location: currentLedger.major === "电气设备" ? "电气设备区域" : currentLedger.major === "特种设备" ? "特种设备区域" : "机电设备区域",
+          installSite: currentLedger.major === "电气设备" ? "电气设备安装点" : currentLedger.major === "特种设备" ? "特种设备安装点" : "机电设备安装点",
+          movable: "否",
+          inUseDate: getCurrentDate(),
+          createTime: getCurrentDateTime(),
+          status: "正常运行",
+          tone: "running",
+          params: row.type.trim(),
+          desc: "通过设备台账导入功能新增",
+          factoryCode: row.code.trim().replace(/[^A-Za-z0-9]/g, "")
+        })
+      };
+    });
+    saveDevices(importedRows.concat(devices));
+    closeImportConfirmModal();
+    currentPage = 1;
+    selectedIds = new Set();
+    renderArchive();
+    alert("已成功导入 " + importedRows.length + " 条设备台账数据");
+  }
+
+  function loadTypeOptions() {
+    const raw = localStorage.getItem(TYPE_STORAGE_KEY);
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw);
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function getTypeOptionsByCurrentLedger() {
+    return loadTypeOptions().filter(function(item) {
+      return item.major === currentLedger.major;
+    });
+  }
+
+  function syncFiltersOptions() {
+    const devices = getDevices();
+    const scoped = devices.filter(function(item) { return item.major === currentLedger.major; });
+    const typeSelect = document.getElementById("typeFilter");
+    const deptSelect = document.getElementById("deptFilter");
+    const typeValue = typeSelect.value;
+    const deptValue = deptSelect.value;
+    const types = Array.from(new Set(scoped.map(function(item) { return item.type; })));
+    const depts = Array.from(new Set(scoped.map(function(item) { return item.dept; })));
+    typeSelect.innerHTML = '<option value="all">全部</option>' + types.map(function(type) {
+      return '<option value="' + type + '">' + type + '</option>';
+    }).join("");
+    deptSelect.innerHTML = '<option value="all">全部</option>' + depts.map(function(dept) {
+      return '<option value="' + dept + '">' + dept + '</option>';
+    }).join("");
+    if (types.includes(typeValue)) typeSelect.value = typeValue;
+    else typeSelect.value = "all";
+    if (depts.includes(deptValue)) deptSelect.value = deptValue;
+    else deptSelect.value = "all";
+  }
+
+  function getFilteredDevices() {
+    const devices = getDevices();
+    const type = document.getElementById("typeFilter").value;
+    const status = document.getElementById("statusFilter").value;
+    const dept = document.getElementById("deptFilter").value;
+    const name = document.getElementById("nameFilter").value.toLowerCase().trim();
+    const code = document.getElementById("codeFilter").value.toLowerCase().trim();
+
+    return devices.filter(function(item) {
+      if (item.major !== currentLedger.major) return false;
+      if (type !== "all" && item.type !== type) return false;
+      if (status !== "all" && item.status !== status) return false;
+      if (dept !== "all" && item.dept !== dept) return false;
+      if (name && !String(item.name || "").toLowerCase().includes(name)) return false;
+      if (code && !String(item.code || "").toLowerCase().includes(code)) return false;
+      return true;
+    });
+  }
+
+  function getCardClass(tone) {
+    if (tone === "running") return "green";
+    if (tone === "maintain") return "orange";
+    if (tone === "repair") return "red";
+    if (tone === "scrap") return "gray";
+    return "blue";
+  }
+
+  function switchDeviceModalTab(tab) {
+    document.querySelectorAll(".device-modal-tab").forEach(function(item) {
+      item.classList.toggle("active", item.dataset.deviceTab === tab);
+    });
+    document.querySelectorAll(".device-modal-pane").forEach(function(item) {
+      item.classList.toggle("active", item.id === "devicePane" + tab.charAt(0).toUpperCase() + tab.slice(1));
+    });
+  }
+
+  function normalizeDevicePhotoDraft(device) {
+    const list = device && Array.isArray(device.photoList) ? device.photoList.filter(Boolean).slice() : [];
+    if (!list.length && device && device.photoData) list.push(device.photoData);
+    let coverIndex = 0;
+    if (device && Number.isInteger(device.coverIndex) && device.coverIndex >= 0 && device.coverIndex < list.length) {
+      coverIndex = device.coverIndex;
+    } else if (device && device.photoData && list.length) {
+      const matched = list.indexOf(device.photoData);
+      coverIndex = matched >= 0 ? matched : 0;
+    }
+    if (!list.length) coverIndex = 0;
+    return { photoList: list, coverIndex: coverIndex };
+  }
+
+  function getDeviceCoverPhotoData() {
+    const list = Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList : [];
+    if (!list.length) return "";
+    const index = Number.isInteger(devicePhotoDraft.coverIndex) ? devicePhotoDraft.coverIndex : 0;
+    const safeIndex = Math.min(Math.max(index, 0), list.length - 1);
+    return list[safeIndex] || "";
+  }
+
+  function renderDeviceCoverPreview() {
+    const img = document.getElementById("deviceCoverImg");
+    if (!img) return;
+    const cover = getDeviceCoverPhotoData();
+    if (cover) {
+      img.src = cover;
+      img.style.display = "block";
+    } else {
+      img.removeAttribute("src");
+      img.style.display = "none";
+    }
+  }
+
+  function triggerDevicePhotoUpload() {
+    const input = document.getElementById("devicePhotoInput");
+    if (input) input.click();
+  }
+
+  function setDevicePhotoCover(index) {
+    const list = Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList : [];
+    if (!list.length) return;
+    if (!Number.isInteger(index) || index < 0 || index >= list.length) return;
+    devicePhotoDraft.coverIndex = index;
+    renderDevicePhotoDraft();
+  }
+
+  function removeDevicePhoto(index) {
+    const list = Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList : [];
+    if (!Number.isInteger(index) || index < 0 || index >= list.length) return;
+    list.splice(index, 1);
+    if (!list.length) {
+      devicePhotoDraft.coverIndex = 0;
+    } else if (index < devicePhotoDraft.coverIndex) {
+      devicePhotoDraft.coverIndex = Math.max(0, devicePhotoDraft.coverIndex - 1);
+    } else if (index === devicePhotoDraft.coverIndex) {
+      devicePhotoDraft.coverIndex = 0;
+    }
+    renderDevicePhotoDraft();
+  }
+
+  function addDevicePhotosFromFiles(files) {
+    const inputFiles = Array.from(files || []);
+    if (!inputFiles.length) return;
+    let pending = inputFiles.length;
+    function done() {
+      pending -= 1;
+      if (pending === 0) renderDevicePhotoDraft();
+    }
+    inputFiles.forEach(function(file) {
+      const reader = new FileReader();
+      reader.onload = function(loadEvent) {
+        const raw = loadEvent && loadEvent.target ? loadEvent.target.result : "";
+        compressImageDataUrl(raw, 900, 0.82, function(result) {
+          devicePhotoDraft.photoList.push(result || raw);
+          done();
+        });
+      };
+      reader.onerror = done;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function compressImageDataUrl(dataUrl, maxSide, quality, callback) {
+    if (!dataUrl || typeof dataUrl !== "string" || dataUrl.indexOf("data:image/") !== 0) {
+      callback(dataUrl);
+      return;
+    }
+    if (dataUrl.indexOf("data:image/svg+xml") === 0) {
+      callback(dataUrl);
+      return;
+    }
+    const img = new Image();
+    img.onload = function() {
+      const w = img.naturalWidth || img.width || 0;
+      const h = img.naturalHeight || img.height || 0;
+      if (!w || !h) {
+        callback(dataUrl);
+        return;
+      }
+      const limit = Math.max(1, Number(maxSide) || 900);
+      const ratio = Math.min(1, limit / Math.max(w, h));
+      const tw = Math.max(1, Math.round(w * ratio));
+      const th = Math.max(1, Math.round(h * ratio));
+      const canvas = document.createElement("canvas");
+      canvas.width = tw;
+      canvas.height = th;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, tw, th);
+      ctx.drawImage(img, 0, 0, tw, th);
+      try {
+        const q = Math.min(0.92, Math.max(0.5, Number(quality) || 0.82));
+        const compressed = canvas.toDataURL("image/jpeg", q);
+        callback(compressed || dataUrl);
+      } catch (error) {
+        callback(dataUrl);
+      }
+    };
+    img.onerror = function() { callback(dataUrl); };
+    img.src = dataUrl;
+  }
+
+  function renderDevicePhotoDraft() {
+    const listWrap = document.getElementById("devicePhotoList");
+    if (!listWrap) return;
+    const list = Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList : [];
+    const coverIndex = Number.isInteger(devicePhotoDraft.coverIndex) ? devicePhotoDraft.coverIndex : 0;
+    const tiles = list.map(function(url, idx) {
+      const badge = idx === coverIndex ? '<div class="device-photo-badge">封面</div>' : "";
+      const coverAction = idx === coverIndex ? "" : '<a href="javascript:void(0)" onclick="setDevicePhotoCover(' + idx + ')">设为封面</a>';
+      const deleteAction = '<a href="javascript:void(0)" onclick="removeDevicePhoto(' + idx + ')">删除</a>';
+      const actions = '<div class="device-photo-actions">' + coverAction + deleteAction + "</div>";
+      return '<div class="device-photo-tile"><img src="' + url + '" alt="设备照片">' + badge + actions + "</div>";
+    });
+    tiles.push('<div class="device-photo-tile add" onclick="triggerDevicePhotoUpload()">+ 上传照片</div>');
+    listWrap.innerHTML = tiles.join("");
+    const menuBtn = document.querySelector('[data-attach-tab="' + DEVICE_ATTACH_PHOTO_TAB_KEY + '"] .device-attach-count');
+    if (menuBtn) menuBtn.textContent = String(list.length);
+    renderDeviceCoverPreview();
+  }
+
+  function getRiskMeta(level) {
+    return {
+      red: { color: "红色", label: "重大风险" },
+      orange: { color: "橙色", label: "较大风险" },
+      yellow: { color: "黄色", label: "一般风险" },
+      blue: { color: "蓝色", label: "低风险" }
+    }[level] || { color: "-", label: "-" };
+  }
+
+  function syncRiskLevelHint() {
+    const level = document.getElementById("addRiskLevel").value;
+    const meta = getRiskMeta(level);
+    document.getElementById("riskLevelHint").textContent = "当前为" + meta.label + "，对应" + meta.color + "等级。";
+  }
+
+  function createDefaultDeviceAttachmentDraft() {
+    return DEFAULT_DEVICE_ATTACH_TYPES.map(function(item) {
+      return { key: item.key, name: item.name, files: [] };
+    });
+  }
+
+  function cloneDeviceAttachmentFiles(files) {
+    return Array.isArray(files) ? files.map(function(file) {
+      return {
+        name: file.name || "未命名附件",
+        size: file.size || "-",
+        time: file.time || getCurrentDateTime(),
+        dataUrl: file.dataUrl || ""
+      };
+    }) : [];
+  }
+
+  function buildDeviceAttachmentKey() {
+    return "custom_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function normalizeDeviceAttachments(attachments) {
+    let categories = [];
+    if (Array.isArray(attachments)) {
+      categories = attachments;
+    } else if (attachments && Array.isArray(attachments.categories)) {
+      categories = attachments.categories;
+    } else {
+      const source = attachments || {};
+      categories = DEFAULT_DEVICE_ATTACH_TYPES.map(function(item) {
+        return { key: item.key, name: item.name, files: source[item.key] };
+      });
+      Object.keys(source).forEach(function(key) {
+        if (DEFAULT_DEVICE_ATTACH_TYPES.some(function(item) { return item.key === key; })) return;
+        if (!Array.isArray(source[key])) return;
+        categories.push({ key: buildDeviceAttachmentKey(), name: key, files: source[key] });
+      });
+    }
+
+    const normalized = [];
+    categories.forEach(function(item, index) {
+      if (!item) return;
+      const name = String(item.name || "").trim() || ("附件分类" + (index + 1));
+      const key = String(item.key || "").trim() || buildDeviceAttachmentKey();
+      if (normalized.some(function(category) { return category.key === key; })) return;
+      normalized.push({
+        key: key,
+        name: name,
+        files: cloneDeviceAttachmentFiles(item.files)
+      });
+    });
+
+    const result = DEFAULT_DEVICE_ATTACH_TYPES.map(function(item) {
+      const matched = normalized.find(function(category) { return category.key === item.key; });
+      return matched || { key: item.key, name: item.name, files: [] };
+    });
+    normalized.forEach(function(item) {
+      if (!DEFAULT_DEVICE_ATTACH_TYPES.some(function(meta) { return meta.key === item.key; })) {
+        result.push(item);
+      }
+    });
+    return result;
+  }
+
+  function serializeDeviceAttachments(attachments) {
+    return {
+      categories: normalizeDeviceAttachments(attachments)
+    };
+  }
+
+  function ensureCurrentDeviceAttachmentTab() {
+    if (!Array.isArray(deviceAttachmentDraft) || !deviceAttachmentDraft.length) {
+      deviceAttachmentDraft = createDefaultDeviceAttachmentDraft();
+    }
+    if (currentDeviceAttachTab === DEVICE_ATTACH_PHOTO_TAB_KEY) return;
+    if (!deviceAttachmentDraft.some(function(item) { return item.key === currentDeviceAttachTab; })) {
+      currentDeviceAttachTab = deviceAttachmentDraft[0].key;
+    }
+  }
+
+  function getCurrentDeviceAttachmentCategory() {
+    if (currentDeviceAttachTab === DEVICE_ATTACH_PHOTO_TAB_KEY) return null;
+    ensureCurrentDeviceAttachmentTab();
+    return deviceAttachmentDraft.find(function(item) {
+      return item.key === currentDeviceAttachTab;
+    }) || null;
+  }
+
+  function getCurrentDeviceAttachmentList() {
+    const category = getCurrentDeviceAttachmentCategory();
+    return category ? category.files : [];
+  }
+
+  function renderDeviceAttachMenu() {
+    const container = document.getElementById("deviceAttachMenu");
+    if (!container) return;
+    ensureCurrentDeviceAttachmentTab();
+    const photoCount = Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList.length : 0;
+    const photoButton = `
+        <button class="${currentDeviceAttachTab === DEVICE_ATTACH_PHOTO_TAB_KEY ? "active" : ""}" data-attach-tab="${DEVICE_ATTACH_PHOTO_TAB_KEY}" type="button" onclick="switchDeviceAttachTabByKey('${DEVICE_ATTACH_PHOTO_TAB_KEY}')">
+          <span title="设备照片">设备照片</span>
+          <span class="device-attach-count">${photoCount}</span>
+        </button>
+      `;
+    container.innerHTML = photoButton + deviceAttachmentDraft.map(function(category) {
+      return `
+        <button class="${category.key === currentDeviceAttachTab ? "active" : ""}" data-attach-tab="${category.key}" type="button" onclick="switchDeviceAttachTabByKey('${category.key}')">
+          <span title="${escapeHtml(category.name)}">${escapeHtml(category.name)}</span>
+          <span class="device-attach-count">${category.files.length}</span>
+        </button>
+      `;
+    }).join("");
+    const currentCategory = getCurrentDeviceAttachmentCategory();
+    const currentLabel = currentDeviceAttachTab === DEVICE_ATTACH_PHOTO_TAB_KEY ? "设备照片" : (currentCategory ? currentCategory.name : "设备附件");
+    document.getElementById("deviceAttachCurrentLabel").textContent = currentLabel;
+    document.getElementById("deviceAttachUploadTitle").textContent = currentDeviceAttachTab === DEVICE_ATTACH_PHOTO_TAB_KEY
+      ? "点击上传设备照片"
+      : ('点击上传“' + currentLabel + '”附件');
+  }
+
+  function syncDeviceAttachView() {
+    const showPhotos = currentDeviceAttachTab === DEVICE_ATTACH_PHOTO_TAB_KEY;
+    const addTypeBtn = document.getElementById("deviceAttachAddTypeBtn");
+    const uploadBtn = document.getElementById("deviceAttachUploadBtn");
+    const uploader = document.getElementById("deviceAttachUploader");
+    const uploadTitle = document.getElementById("deviceAttachUploadTitle");
+    const uploadDesc = document.getElementById("deviceAttachUploadDesc");
+    const fileList = document.getElementById("deviceAttachFileList");
+    const photoList = document.getElementById("devicePhotoList");
+    if (addTypeBtn) addTypeBtn.style.display = showPhotos ? "none" : "";
+    if (uploadBtn) uploadBtn.style.display = showPhotos ? "none" : "";
+    if (uploader) uploader.style.display = showPhotos ? "none" : "";
+    if (uploader) uploader.onclick = triggerDeviceAttachmentUpload;
+    if (uploadTitle) uploadTitle.textContent = showPhotos ? "" : (document.getElementById("deviceAttachUploadTitle").textContent || "");
+    if (uploadDesc) uploadDesc.textContent = showPhotos ? "" : "支持 PDF、DOC、DOCX、XLS、ZIP、JPG、PNG 等任意文件";
+    if (fileList) fileList.style.display = showPhotos ? "none" : "";
+    if (photoList) photoList.style.display = showPhotos ? "" : "none";
+    if (showPhotos) renderDevicePhotoDraft();
+  }
+
+  function switchDeviceAttachTabByKey(key) {
+    currentDeviceAttachTab = key;
+    renderDeviceAttachList();
+  }
+
+  function triggerDeviceAttachmentUpload() {
+    document.getElementById("deviceAttachmentInput").click();
+  }
+
+  function addDeviceAttachmentType() {
+    const name = window.prompt("请输入附件类型名称", "");
+    if (name === null) return;
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      alert("附件类型名称不能为空");
+      return;
+    }
+    if (deviceAttachmentDraft.some(function(item) { return item.name === trimmedName; })) {
+      alert("附件类型已存在，请重新命名");
+      return;
+    }
+    const newCategory = { key: buildDeviceAttachmentKey(), name: trimmedName, files: [] };
+    deviceAttachmentDraft.push(newCategory);
+    currentDeviceAttachTab = newCategory.key;
+    renderDeviceAttachMenu();
+    renderDeviceAttachList();
+  }
+
+  function formatFileSize(bytes) {
+    const size = Number(bytes) || 0;
+    if (size >= 1024 * 1024) return (size / (1024 * 1024)).toFixed(2) + "MB";
+    if (size >= 1024) return (size / 1024).toFixed(2) + "KB";
+    return size + "B";
+  }
+
+  function getAttachmentTypeLabel(key) {
+    const category = deviceAttachmentDraft.find(function(item) { return item.key === key; });
+    return category ? category.name : "设备附件";
+  }
+
+  function getAttachmentIconLabel(fileName) {
+    const ext = String(fileName || "").split(".").pop().toUpperCase();
+    return ext ? ext.slice(0, 4) : "FILE";
+  }
+
+  function renderDeviceAttachList() {
+    renderDeviceAttachMenu();
+    syncDeviceAttachView();
+    if (currentDeviceAttachTab === DEVICE_ATTACH_PHOTO_TAB_KEY) return;
+    const currentCategory = getCurrentDeviceAttachmentCategory();
+    const list = currentCategory ? currentCategory.files : [];
+    const container = document.getElementById("deviceAttachFileList");
+    if (!container) return;
+    if (!list.length) {
+      container.innerHTML = '<div class="device-attach-empty"><strong>当前分类暂无附件</strong><div>你可以先新增附件类型，或直接上传任意格式文档。</div></div>';
+      return;
+    }
+    container.innerHTML = list.map(function(file, index) {
+      return `
+        <div class="device-attach-item">
+          <div class="device-attach-maininfo">
+            <div class="device-attach-icon">${getAttachmentIconLabel(file.name)}</div>
+            <div class="device-attach-meta">
+              <strong title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</strong>
+              <span>${escapeHtml(file.size)} · 上传时间：${escapeHtml(file.time)} · 分类：${escapeHtml(currentCategory.name)}</span>
+            </div>
+          </div>
+          <div class="device-attach-actions">
+            <button class="device-link-btn" type="button" onclick="previewDeviceAttachment(${index})">预览</button>
+            <button class="device-link-btn danger" type="button" onclick="removeDeviceAttachment(${index})">删除</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function previewDeviceAttachment(index) {
+    const file = getCurrentDeviceAttachmentList()[index];
+    if (!file || !file.dataUrl) return;
+    window.open(file.dataUrl, "_blank");
+  }
+
+  function removeDeviceAttachment(index) {
+    const category = getCurrentDeviceAttachmentCategory();
+    if (!category) return;
+    category.files.splice(index, 1);
+    renderDeviceAttachList();
+  }
+
+  function handleDeviceAttachmentUpload(event) {
+    const files = Array.from(event.target.files || []);
+    const category = getCurrentDeviceAttachmentCategory();
+    if (!files.length || !category) {
+      event.target.value = "";
+      return;
+    }
+    let pending = files.length;
+    files.forEach(function(file) {
+      const reader = new FileReader();
+      reader.onload = function(loadEvent) {
+        category.files.unshift({
+          name: file.name,
+          size: formatFileSize(file.size),
+          time: getCurrentDateTime(),
+          dataUrl: loadEvent.target.result
+        });
+        pending -= 1;
+        if (pending === 0) renderDeviceAttachList();
+      };
+      reader.onerror = function() {
+        pending -= 1;
+        if (pending === 0) renderDeviceAttachList();
+      };
+      reader.readAsDataURL(file);
+    });
+    event.target.value = "";
+  }
+
+  function escapeHtml(text) {
+    return String(text || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getThumbTheme(item) {
+    const text = String((item.name || "") + " " + (item.type || "") + " " + (item.major || ""));
+    if (/(运输车|矿车|人车|平板车|材料车|叉车|索道|猴车|输送)/.test(text)) {
+      return { cls: "transport", bg1: "#2f54eb", bg2: "#69b1ff", accent: "#dbeafe", icon: "transport" };
+    }
+    if (/(钻机|台车|掘进|凿岩|锚杆|撬毛|采煤|锯切)/.test(text)) {
+      return { cls: "excavate", bg1: "#d48806", bg2: "#ffd666", accent: "#fff1b8", icon: "excavate" };
+    }
+    if (/(提升|电梯|起重|客运索道)/.test(text)) {
+      return { cls: "lift", bg1: "#08979c", bg2: "#5cdbd3", accent: "#ccfbf1", icon: "lift" };
+    }
+    if (/(锅炉|压力容器|气瓶|压力管道|大型游乐设施|机动车辆)/.test(text) || item.major === "特种设备") {
+      return { cls: "special", bg1: "#7cb305", bg2: "#bae637", accent: "#ecfccb", icon: "special" };
+    }
+    if (/(电动机|变压器|配电柜|发电机|通风|水泵|压缩机|储气罐|供电设备)/.test(text) || item.major === "电气设备") {
+      return { cls: "electrical", bg1: "#722ed1", bg2: "#b37feb", accent: "#f3e8ff", icon: "electrical" };
+    }
+    return { cls: "default", bg1: "#6b7280", bg2: "#cbd5e1", accent: "#f8fafc", icon: "default" };
+  }
+
+  function getDeviceSvgData(item) {
+    const theme = getThumbTheme(item);
+    const shortName = String(item.name || item.type || "设备").slice(0, 6);
+    const code = String(item.code || "").slice(-4);
+    const iconMap = {
+      transport: '<rect x="28" y="88" width="92" height="28" rx="10" fill="rgba(255,255,255,.92)"/><circle cx="52" cy="120" r="10" fill="#274690"/><circle cx="102" cy="120" r="10" fill="#274690"/><rect x="46" y="68" width="42" height="24" rx="8" fill="rgba(255,255,255,.92)"/><rect x="90" y="76" width="24" height="16" rx="4" fill="rgba(255,255,255,.78)"/>',
+      excavate: '<rect x="20" y="104" width="70" height="18" rx="9" fill="rgba(255,255,255,.92)"/><circle cx="38" cy="126" r="10" fill="#8a5b00"/><circle cx="76" cy="126" r="10" fill="#8a5b00"/><rect x="54" y="66" width="30" height="34" rx="8" fill="rgba(255,255,255,.92)"/><path d="M86 76 L126 58 L134 70 L104 88 Z" fill="rgba(255,255,255,.88)"/><path d="M130 58 L154 44 L160 54 L142 72 Z" fill="rgba(255,255,255,.72)"/>',
+      lift: '<rect x="56" y="26" width="34" height="90" rx="12" fill="rgba(255,255,255,.92)"/><rect x="44" y="48" width="58" height="14" rx="7" fill="rgba(255,255,255,.82)"/><path d="M72 26 L72 12 M86 26 L86 12" stroke="rgba(255,255,255,.92)" stroke-width="6" stroke-linecap="round"/><circle cx="73" cy="124" r="10" fill="#0f766e"/><circle cx="91" cy="124" r="10" fill="#0f766e"/>',
+      special: '<rect x="34" y="46" width="92" height="68" rx="16" fill="rgba(255,255,255,.92)"/><path d="M126 72 H150 A12 12 0 0 1 162 84 V92 A12 12 0 0 1 150 104 H126 Z" fill="rgba(255,255,255,.78)"/><circle cx="62" cy="124" r="10" fill="#4d7c0f"/><circle cx="132" cy="124" r="10" fill="#4d7c0f"/><path d="M58 64 H104" stroke="#4d7c0f" stroke-width="6" stroke-linecap="round"/><path d="M58 82 H92" stroke="#4d7c0f" stroke-width="6" stroke-linecap="round"/>',
+      electrical: '<rect x="42" y="38" width="76" height="86" rx="12" fill="rgba(255,255,255,.92)"/><path d="M86 48 L70 82 H88 L76 114 L106 76 H88 L102 48 Z" fill="#722ed1"/><circle cx="62" cy="60" r="5" fill="rgba(114,46,209,.35)"/><circle cx="98" cy="60" r="5" fill="rgba(114,46,209,.35)"/>',
+      default: '<rect x="36" y="50" width="88" height="62" rx="14" fill="rgba(255,255,255,.9)"/><rect x="56" y="72" width="48" height="18" rx="9" fill="rgba(107,114,128,.28)"/><circle cx="60" cy="122" r="10" fill="#475569"/><circle cx="118" cy="122" r="10" fill="#475569"/>'
+    };
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="200" height="168" viewBox="0 0 200 168">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${theme.bg1}"/>
+            <stop offset="100%" stop-color="${theme.bg2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="200" height="168" rx="12" fill="url(#g)"/>
+        <circle cx="168" cy="30" r="28" fill="rgba(255,255,255,.16)"/>
+        <circle cx="24" cy="148" r="20" fill="rgba(255,255,255,.12)"/>
+        ${iconMap[theme.icon]}
+        <rect x="16" y="16" width="54" height="22" rx="11" fill="rgba(255,255,255,.22)"/>
+        <text x="43" y="31" text-anchor="middle" font-size="11" font-family="Microsoft YaHei, sans-serif" fill="${theme.accent}">${escapeHtml(item.type || item.major || "设备")}</text>
+        <text x="16" y="150" font-size="16" font-weight="700" font-family="Microsoft YaHei, sans-serif" fill="#ffffff">${escapeHtml(shortName)}</text>
+        <text x="16" y="28" font-size="11" font-family="Microsoft YaHei, sans-serif" fill="rgba(255,255,255,.85)">编号 ${escapeHtml(code || "--")}</text>
+      </svg>
+    `;
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+  }
+
+  function getDeviceThumbMarkup(item) {
+    const cover = item.photoData || (Array.isArray(item.photoList) && item.photoList.length ? item.photoList[Math.min(Math.max(Number(item.coverIndex) || 0, 0), item.photoList.length - 1)] : "");
+    if (cover) return '<div class="device-thumb"><img src="' + cover + '" alt="' + escapeHtml(item.name || "设备图片") + '"></div>';
+    return '<div class="device-thumb"><img src="' + getDeviceSvgData(item) + '" alt="' + escapeHtml(item.name || "设备图片") + '"></div>';
+  }
+
+  function getToneByStatus(status) {
+    if (status === "正常运行") return "running";
+    if (status === "带病运行") return "maintain";
+    if (status === "维修中") return "repair";
+    if (status === "报废") return "scrap";
+    return "ready";
+  }
+
+  function getDeviceUsageDuration(inUseDate) {
+    if (!inUseDate) return "-";
+    const start = new Date(inUseDate);
+    if (Number.isNaN(start.getTime())) return "-";
+    const today = new Date();
+    const current = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const begin = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    if (begin > current) return "0天";
+
+    let years = current.getFullYear() - begin.getFullYear();
+    let months = current.getMonth() - begin.getMonth();
+    if (current.getDate() < begin.getDate()) months -= 1;
+    if (months < 0) {
+      years -= 1;
+      months += 12;
+    }
+
+    if (years > 0) return months > 0 ? years + "年" + months + "个月" : years + "年";
+    if (months > 0) return months + "个月";
+    const diffDays = Math.max(0, Math.floor((current - begin) / 86400000));
+    return diffDays + "天";
+  }
+
+  function getCurrentPageSize() {
+    return currentView === "grid" ? GRID_PAGE_SIZE : LIST_PAGE_SIZE;
+  }
+
+  function syncViewLayout() {
+    document.getElementById("listView").style.display = currentView === "list" ? "block" : "none";
+    document.getElementById("gridView").style.display = currentView === "grid" ? "block" : "none";
+    document.getElementById("listToggle").classList.toggle("active", currentView === "list");
+    document.getElementById("gridToggle").classList.toggle("active", currentView === "grid");
+  }
+
+  function createDetailUrl(id) {
+    const currentUrl = new URL(window.location.href);
+    currentUrl.searchParams.set("view", currentView);
+    currentUrl.searchParams.set("page", String(currentPage));
+    return "./设备详情.html?id=" + id + "&from=" + encodeURIComponent(currentUrl.pathname + currentUrl.search);
+  }
+
+  function getTotalPages(total) {
+    return Math.max(1, Math.ceil(total / getCurrentPageSize()));
+  }
+
+  function syncPageSizeDisplay() {
+    const select = document.querySelector(".page-size");
+    if (!select) return;
+    const pageSize = getCurrentPageSize();
+    select.innerHTML = '<option>' + pageSize + '条/页</option>';
+    select.value = pageSize + "条/页";
+  }
+
+  function buildDeviceCodePrefix() {
+    if (currentLedger.major === "机电设备") return "JD";
+    if (currentLedger.major === "特种设备") return "TS";
+    return "DQ";
+  }
+
+  function buildNextDeviceCode() {
+    const devices = getDevices().filter(function(item) {
+      return item.major === currentLedger.major;
+    });
+    const prefix = buildDeviceCodePrefix();
+    let maxNum = 0;
+    devices.forEach(function(item) {
+      if (!item.code || typeof item.code !== "string") return;
+      const matched = item.code.match(/(\d+)$/);
+      if (!matched) return;
+      maxNum = Math.max(maxNum, parseInt(matched[1], 10));
+    });
+    return prefix + "-" + String(maxNum + 1).padStart(4, "0");
+  }
+
+  function fillAddTypeOptions(selected) {
+    const select = document.getElementById("addType");
+    const options = getTypeOptionsByCurrentLedger();
+    select.innerHTML = options.map(function(item) {
+      return '<option value="' + item.name + '">' + item.name + '</option>';
+    }).join("");
+    if (!options.length) {
+      select.innerHTML = '<option value="">暂无可选设备类型</option>';
+      return;
+    }
+    select.value = selected && options.some(function(item) { return item.name === selected; }) ? selected : options[0].name;
+  }
+
+  function fillDeptOptions(selectedDept) {
+    const select = document.getElementById("addDept");
+    const departments = Object.keys(ORG_MEMBERS);
+    select.innerHTML = departments.map(function(item) {
+      return '<option value="' + item + '">' + item + '</option>';
+    }).join("");
+    const defaultDept = currentLedger.major === "特种设备" || currentLedger.major === "电气设备" ? "机电部" : "采矿车间";
+    select.value = departments.includes(selectedDept) ? selectedDept : defaultDept;
+  }
+
+  function fillOwnerOptions(selectedOwner) {
+    const select = document.getElementById("addOwner");
+    const dept = document.getElementById("addDept").value;
+    const users = ORG_MEMBERS[dept] || [];
+    select.innerHTML = users.map(function(item) {
+      return '<option value="' + item + '">' + item + '</option>';
+    }).join("");
+    select.value = users.includes(selectedOwner) ? selectedOwner : (users[0] || "");
+  }
+
+  function getSchemeOptionsByKind(kind, selectedType) {
+    return loadSchemeOptions().filter(function(item) {
+      if (item.kind !== kind) return false;
+      const majors = Array.isArray(item.majorSet) && item.majorSet.length ? item.majorSet : [item.major];
+      if (!majors.includes(currentLedger.major)) return false;
+      if (!selectedType) return true;
+      const relatedTypes = Array.isArray(item.relatedTypes) && item.relatedTypes.length ? item.relatedTypes : [item.type];
+      return relatedTypes.includes(selectedType) || relatedTypes.includes("通用设备") || !relatedTypes[0];
+    });
+  }
+
+  function fillSchemeOptions(selectedSpotId, selectedMaintainId, selectedType) {
+    const spotSelect = document.getElementById("addSpotScheme");
+    const maintainSelect = document.getElementById("addMaintainScheme");
+    const spotOptions = getSchemeOptionsByKind("spot", selectedType);
+    const maintainOptions = getSchemeOptionsByKind("maintain", selectedType);
+    spotSelect.innerHTML = '<option value="">请选择点检方案</option>' + spotOptions.map(function(item) {
+      return '<option value="' + item.id + '">' + item.name + "</option>";
+    }).join("");
+    maintainSelect.innerHTML = '<option value="">请选择保养方案</option>' + maintainOptions.map(function(item) {
+      return '<option value="' + item.id + '">' + item.name + "</option>";
+    }).join("");
+    spotSelect.value = selectedSpotId ? String(selectedSpotId) : "";
+    maintainSelect.value = selectedMaintainId ? String(selectedMaintainId) : "";
+  }
+
+  function getSelectedScheme(kind) {
+    const schemeId = kind === "spot" ? document.getElementById("addSpotScheme").value : document.getElementById("addMaintainScheme").value;
+    if (!schemeId) return null;
+    return loadSchemeOptions().find(function(item) { return item.kind === kind && String(item.id) === String(schemeId); }) || null;
+  }
+
+  function syncDeviceSchemeCycles() {
+    const spotScheme = getSelectedScheme("spot");
+    const spotVal = spotScheme ? (Number(spotScheme.spotCycleVal) || 1) : 1;
+    const spotUnit = spotScheme ? (spotScheme.spotCycleUnit || "month") : "month";
+    const spotRule = spotScheme ? (spotScheme.spotCycleRule || "1") : "1";
+    document.getElementById("spotCycleVal").value = spotVal;
+    document.getElementById("spotCycleUnit").value = spotUnit;
+    document.getElementById("spotCycleRule").value = spotRule;
+    if (spotScheme && (spotScheme.spotRuleText || spotScheme.spotNextDate)) {
+      const hint = document.getElementById("spotCycleHint");
+      const ruleText = spotScheme.spotRuleText || buildCycleText(spotVal, spotUnit, spotRule);
+      const nextDate = spotScheme.spotNextDate || computeNextCycleDate(spotVal, spotUnit, spotRule);
+      hint.textContent = "规则说明：" + ruleText + "；下一次自动生成点检任务的时间：" + nextDate;
+    } else if (!spotScheme) {
+      document.getElementById("spotCycleHint").textContent = "规则说明：请先选择点检方案后自动带出；下一次自动生成点检任务的时间：-";
+    } else {
+      syncCycleBuilder("spot");
+    }
+
+    const maintainScheme = getSelectedScheme("maintain");
+    const maintainVal = maintainScheme ? (Number(maintainScheme.maintainCycleVal) || 1) : 1;
+    const maintainUnit = maintainScheme ? (maintainScheme.maintainCycleUnit || "month") : "month";
+    const maintainRule = maintainScheme ? (maintainScheme.maintainCycleRule || "1") : "1";
+    document.getElementById("maintainCycleVal").value = maintainVal;
+    document.getElementById("maintainCycleUnit").value = maintainUnit;
+    document.getElementById("maintainCycleRule").value = maintainRule;
+    if (maintainScheme && (maintainScheme.maintainRuleText || maintainScheme.maintainNextDate)) {
+      const hint = document.getElementById("maintainCycleHint");
+      const ruleText = maintainScheme.maintainRuleText || buildCycleText(maintainVal, maintainUnit, maintainRule);
+      const nextDate = maintainScheme.maintainNextDate || computeNextCycleDate(maintainVal, maintainUnit, maintainRule);
+      hint.textContent = "规则说明：" + ruleText + "；下一次自动生成保养任务的时间：" + nextDate;
+    } else if (!maintainScheme) {
+      document.getElementById("maintainCycleHint").textContent = "规则说明：请先选择保养方案后自动带出；下一次自动生成保养任务的时间：-";
+    } else {
+      syncCycleBuilder("maintain");
+    }
+  }
+
+  function openAddDeviceModal(id) {
+    const editItem = id ? getDevices().find(function(item) { return item.id === id; }) : null;
+    deviceModalEditingId = editItem ? editItem.id : null;
+    switchDeviceModalTab("base");
+    currentDeviceAttachTab = "manual";
+    document.getElementById("deviceModalTitle").textContent = editItem ? "编辑设备" : "新增设备";
+    document.getElementById("deviceModalSaveBtn").textContent = editItem ? "保存修改" : "保存";
+    document.getElementById("addMajor").value = currentLedger.major;
+    fillAddTypeOptions(editItem ? editItem.type : "");
+    const selectedType = editItem ? editItem.type : document.getElementById("addType").value;
+    fillSchemeOptions(editItem ? editItem.spotSchemeId : "", editItem ? editItem.maintainSchemeId : "", selectedType);
+    syncDeviceSchemeCycles();
+    document.getElementById("addName").value = editItem ? (editItem.name || "") : "";
+    document.getElementById("addCode").value = editItem ? (editItem.code || "") : buildNextDeviceCode();
+    document.getElementById("addModel").value = editItem ? (editItem.model || "") : "";
+    fillDeptOptions(editItem ? (editItem.dept || "") : "");
+    fillOwnerOptions(editItem ? (editItem.owner || "") : "");
+    document.getElementById("addStatus").value = editItem ? (editItem.status || "正常运行") : "正常运行";
+    document.getElementById("addAssetAttr").value = editItem ? (editItem.assetAttr || "主设备") : "主设备";
+    document.getElementById("addProcess").value = editItem ? (editItem.processName || "") : "";
+    document.getElementById("addAssetCode").value = editItem ? (editItem.assetCode || "") : "";
+    document.getElementById("addAssetType").value = editItem ? (editItem.assetType || "") : "";
+    document.getElementById("addInUseDate").value = editItem ? (editItem.inUseDate || "") : "2026-04-08";
+    document.getElementById("addArea").value = editItem ? (editItem.area || "") : (currentLedger.major === "机电设备" ? "一采区" : "厂区设备区");
+    document.getElementById("addInstallSite").value = editItem ? (editItem.installSite || "") : "";
+    document.getElementById("addMovable").value = editItem ? (editItem.movable || "否") : "否";
+    document.getElementById("addLocation").value = editItem ? (editItem.location || "") : "";
+    document.getElementById("addLocatorCard").value = editItem ? (editItem.locatorCardNo || "") : "";
+    document.getElementById("locatorBindHint").textContent = editItem && editItem.locatorCardNo ? "已绑定定位卡，可在查看页中查看定位卡信息。" : "移动设备可绑定定位卡，便于后续位置跟踪。";
+    document.getElementById("addVendor").value = editItem ? (editItem.vendor || "") : "矿山装备厂";
+    document.getElementById("addManufactureDate").value = editItem ? (editItem.manufactureDate || "") : "2026-04-08";
+    document.getElementById("addFactoryCode").value = editItem ? (editItem.factoryCode || "") : "";
+    document.getElementById("addLifeYears").value = editItem ? (editItem.lifeYears || "") : "8";
+    document.getElementById("addWeight").value = editItem ? (editItem.weight || "") : "";
+    document.getElementById("addPower").value = editItem ? (editItem.power || "") : "";
+    document.getElementById("addParams").value = editItem ? (editItem.params || "") : "";
+    document.getElementById("addDesc").value = editItem ? (editItem.desc || "") : "";
+    deviceAttachmentDraft = normalizeDeviceAttachments(editItem ? editItem.attachments : null);
+    renderDeviceAttachList();
+    document.getElementById("addRiskLevel").value = editItem ? (editItem.riskLevel || "blue") : "blue";
+    document.getElementById("addEngineeringMeasures").value = editItem ? (editItem.engineeringMeasures || "") : "";
+    document.getElementById("addManagementMeasures").value = editItem ? (editItem.managementMeasures || "") : "";
+    renderDualRiskOptions(editItem ? (editItem.dualRiskPointId || "") : "");
+    devicePhotoDraft = normalizeDevicePhotoDraft(editItem);
+    renderDevicePhotoDraft();
+    renderDeviceCoverPreview();
+    document.getElementById("devicePhotoInput").value = "";
+    syncMovableFields();
+    syncRiskLevelHint();
+    drawPseudoQr("deviceQrCanvas", document.getElementById("addCode").value.trim() || buildNextDeviceCode());
+    document.getElementById("deviceModal").classList.add("active");
+  }
+
+  function closeAddDeviceModal() {
+    deviceModalEditingId = null;
+    document.getElementById("deviceModal").classList.remove("active");
+  }
+
+  function saveNewDevice() {
+    const type = document.getElementById("addType").value;
+    const name = document.getElementById("addName").value.trim();
+    const code = document.getElementById("addCode").value.trim();
+    if (!type) {
+      alert("请先维护当前大类下的设备类型");
+      return;
+    }
+    if (!name || !code) {
+      alert("请填写必填项：设备类型、设备名称、设备编号");
+      return;
+    }
+    const devices = getDevices();
+    if (devices.some(function(item) { return item.code === code && item.id !== deviceModalEditingId; })) {
+      alert("设备编号已存在，请重新填写");
+      return;
+    }
+    const status = document.getElementById("addStatus").value;
+    const spotSchemeId = document.getElementById("addSpotScheme").value;
+    const maintainSchemeId = document.getElementById("addMaintainScheme").value;
+    const schemeList = loadSchemeOptions();
+    const spotScheme = schemeList.find(function(item) { return String(item.id) === String(spotSchemeId); });
+    const maintainScheme = schemeList.find(function(item) { return String(item.id) === String(maintainSchemeId); });
+    const spotCycleVal = spotScheme ? (Number(spotScheme.spotCycleVal) || 1) : (Number(document.getElementById("spotCycleVal").value) || 1);
+    const spotCycleUnit = spotScheme ? (spotScheme.spotCycleUnit || "month") : document.getElementById("spotCycleUnit").value;
+    const spotCycleRule = spotScheme ? (spotScheme.spotCycleRule || "1") : document.getElementById("spotCycleRule").value;
+    const maintainCycleVal = maintainScheme ? (Number(maintainScheme.maintainCycleVal) || 1) : (Number(document.getElementById("maintainCycleVal").value) || 1);
+    const maintainCycleUnit = maintainScheme ? (maintainScheme.maintainCycleUnit || "month") : document.getElementById("maintainCycleUnit").value;
+    const maintainCycleRule = maintainScheme ? (maintainScheme.maintainCycleRule || "1") : document.getElementById("maintainCycleRule").value;
+    const spotRuleText = spotScheme ? (spotScheme.spotRuleText || buildCycleText(spotCycleVal, spotCycleUnit, spotCycleRule)) : buildCycleText(spotCycleVal, spotCycleUnit, spotCycleRule);
+    const spotNextDate = spotScheme ? (spotScheme.spotNextDate || computeNextCycleDate(spotCycleVal, spotCycleUnit, spotCycleRule)) : computeNextCycleDate(spotCycleVal, spotCycleUnit, spotCycleRule);
+    const maintainRuleText = maintainScheme ? (maintainScheme.maintainRuleText || buildCycleText(maintainCycleVal, maintainCycleUnit, maintainCycleRule)) : buildCycleText(maintainCycleVal, maintainCycleUnit, maintainCycleRule);
+    const maintainNextDate = maintainScheme ? (maintainScheme.maintainNextDate || computeNextCycleDate(maintainCycleVal, maintainCycleUnit, maintainCycleRule)) : computeNextCycleDate(maintainCycleVal, maintainCycleUnit, maintainCycleRule);
+    const missingSchemes = [];
+    if (!spotSchemeId) missingSchemes.push("点检方案");
+    if (!maintainSchemeId) missingSchemes.push("保养方案");
+    if (missingSchemes.length) {
+      const warningText = "当前设备还未关联" + missingSchemes.join("、") + "。\n保存后将无法按计划自动生成对应的检查/保养任务，可能影响后续执行闭环。\n\n确认仍要保存吗？";
+      if (!confirm(warningText)) return;
+    }
+    const payload = {
+      major: currentLedger.major,
+      type: type,
+      name: name,
+      code: code,
+      model: document.getElementById("addModel").value.trim(),
+      dept: document.getElementById("addDept").value.trim(),
+      location: document.getElementById("addLocation").value.trim(),
+      status: status,
+      tone: getToneByStatus(status),
+      owner: document.getElementById("addOwner").value.trim(),
+      spotSchemeId: spotScheme ? spotScheme.id : "",
+      spotSchemeName: spotScheme ? spotScheme.name : "",
+      spotCycleVal: Number(spotCycleVal) || 1,
+      spotCycleUnit: spotCycleUnit,
+      spotCycleRule: normalizeCycleRule(spotCycleUnit, spotCycleRule),
+      spotRuleText: spotRuleText,
+      spotNextDate: spotNextDate,
+      maintainSchemeId: maintainScheme ? maintainScheme.id : "",
+      maintainSchemeName: maintainScheme ? maintainScheme.name : "",
+      maintainCycleVal: Number(maintainCycleVal) || 1,
+      maintainCycleUnit: maintainCycleUnit,
+      maintainCycleRule: normalizeCycleRule(maintainCycleUnit, maintainCycleRule),
+      maintainRuleText: maintainRuleText,
+      maintainNextDate: maintainNextDate,
+      inUseDate: document.getElementById("addInUseDate").value,
+      area: document.getElementById("addArea").value.trim(),
+      installSite: document.getElementById("addInstallSite").value.trim(),
+      movable: document.getElementById("addMovable").value,
+      assetAttr: document.getElementById("addAssetAttr").value,
+      processName: document.getElementById("addProcess").value.trim(),
+      assetCode: document.getElementById("addAssetCode").value.trim(),
+      assetType: document.getElementById("addAssetType").value.trim(),
+      locatorCardNo: document.getElementById("addLocatorCard").value.trim(),
+      locatorBindTime: "",
+      vendor: document.getElementById("addVendor").value.trim(),
+      manufactureDate: document.getElementById("addManufactureDate").value,
+      factoryCode: document.getElementById("addFactoryCode").value.trim(),
+      lifeYears: document.getElementById("addLifeYears").value.trim(),
+      weight: document.getElementById("addWeight").value.trim(),
+      power: document.getElementById("addPower").value.trim(),
+      params: document.getElementById("addParams").value.trim(),
+      desc: document.getElementById("addDesc").value.trim(),
+      attachments: serializeDeviceAttachments(deviceAttachmentDraft),
+      riskLevel: document.getElementById("addRiskLevel").value,
+      engineeringMeasures: document.getElementById("addEngineeringMeasures").value.trim(),
+      managementMeasures: document.getElementById("addManagementMeasures").value.trim(),
+      dualRiskPointId: document.getElementById("addDualRiskPoint").value,
+      dualRiskPointName: (function() { const id = document.getElementById("addDualRiskPoint").value; const picked = loadDualRiskPoints().find(function(item) { return String(item.id) === String(id); }); return picked ? picked.name : ""; })(),
+      photoList: Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList.slice() : [],
+      coverIndex: Number.isInteger(devicePhotoDraft.coverIndex) ? devicePhotoDraft.coverIndex : 0,
+      photoData: getDeviceCoverPhotoData()
+    };
+    if (payload.movable !== "是") {
+      payload.location = "";
+      payload.locatorCardNo = "";
+      payload.locatorBindTime = "";
+    } else {
+      payload.installSite = "";
+    }
+    if (deviceModalEditingId) {
+      const current = devices.find(function(item) { return item.id === deviceModalEditingId; });
+      if (!current) return;
+      Object.assign(current, payload);
+      current.updateTime = getCurrentDateTime();
+    } else {
+      const maxId = devices.length ? Math.max.apply(null, devices.map(function(item) { return Number(item.id) || 0; })) : 0;
+      devices.unshift({
+        id: maxId + 1,
+        ...payload,
+        createTime: getCurrentDate()
+      });
+    }
+    saveDevices(devices);
+    closeAddDeviceModal();
+    currentPage = 1;
+    renderArchive();
+  }
+
+  function syncLedgerMenu() {
+    document.querySelectorAll(".submenu-child").forEach(function(item) {
+      item.classList.remove("active");
+    });
+    const current = document.getElementById(currentLedger.menuId);
+    if (current) current.classList.add("active");
+    document.getElementById("archiveBreadcrumb").innerHTML = '设备管理 <span>›</span> 设备台账 <span>›</span> ' + currentLedger.name;
+    document.title = currentLedger.name;
+  }
+
+  function resetFilters() {
+    document.getElementById("typeFilter").value = "all";
+    document.getElementById("statusFilter").value = "all";
+    document.getElementById("deptFilter").value = "all";
+    document.getElementById("nameFilter").value = "";
+    document.getElementById("codeFilter").value = "";
+    currentPage = 1;
+    syncFiltersOptions();
+    renderArchive();
+  }
+
+  function openStatusModal(id) {
+    const devices = getDevices();
+    const item = devices.find(function(row) { return row.id === id; });
+    if (!item) return;
+    editingStatusId = id;
+    document.getElementById("statusDeviceMajor").value = item.major || "-";
+    document.getElementById("statusDeviceType").value = item.type || "-";
+    document.getElementById("statusDeviceName").value = item.name;
+    document.getElementById("statusDeviceCode").value = item.code || "-";
+    document.getElementById("statusSelect").value = item.status;
+    document.getElementById("statusReason").value = "";
+    document.getElementById("statusModal").classList.add("active");
+  }
+
+  function closeStatusModal() {
+    editingStatusId = null;
+    document.getElementById("statusModal").classList.remove("active");
+  }
+
+  function getCurrentDateTime() {
+    const date = new Date();
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    const dd = String(date.getDate()).padStart(2, "0");
+    const hh = String(date.getHours()).padStart(2, "0");
+    const mi = String(date.getMinutes()).padStart(2, "0");
+    return yyyy + "-" + mm + "-" + dd + " " + hh + ":" + mi;
+  }
+
+  function getCurrentDate() {
+    const date = new Date();
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    const dd = String(date.getDate()).padStart(2, "0");
+    return yyyy + "-" + mm + "-" + dd;
+  }
+
+  function getAutoStatusReason(prevStatus, nextStatus) {
+    if (nextStatus === "带病运行") {
+      return "设备点检或巡检发现不合格项，且当前未发起维修工单或保养工单，系统自动将设备状态记为带病运行；待生成维修工单或保养工单后，设备状态将自动更新为维修中或正常运行。";
+    }
+    if (prevStatus === "带病运行" && nextStatus === "维修中") {
+      return "设备已生成维修工单，系统自动结束带病运行状态，并将设备状态更新为维修中。";
+    }
+    if (prevStatus === "带病运行" && nextStatus === "正常运行") {
+      return "设备已生成保养工单，系统自动结束带病运行状态，并将设备状态恢复为正常运行。";
+    }
+    return "";
+  }
+
+  function saveStatusChange() {
+    if (!editingStatusId) return;
+    const nextStatus = document.getElementById("statusSelect").value;
+    const devices = getDevices();
+    const item = devices.find(function(row) { return row.id === editingStatusId; });
+    if (!item) return;
+    const prevStatus = item.status || "-";
+    const autoReason = getAutoStatusReason(prevStatus, nextStatus);
+    const reason = document.getElementById("statusReason").value.trim() || autoReason;
+    if (!nextStatus) {
+      alert("请选择变更状态");
+      return;
+    }
+    if (!reason) {
+      alert("请填写变更状态原因");
+      return;
+    }
+    item.status = nextStatus.trim();
+    item.tone = getToneByStatus(item.status);
+    item.statusLogs = Array.isArray(item.statusLogs) ? item.statusLogs : [];
+    item.statusLogs.unshift({
+      time: getCurrentDateTime(),
+      prevStatus: prevStatus,
+      currentStatus: item.status,
+      reason: reason,
+      operator: "管理员"
+    });
+    saveDevices(devices);
+    closeStatusModal();
+    renderArchive();
+  }
+
+  function loadCheckRecords() {
+    const raw = localStorage.getItem(CHECK_RECORD_STORAGE_KEY);
+    if (!raw) return [];
+    try {
+      const list = JSON.parse(raw);
+      return Array.isArray(list) ? list : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function loadRepairRecords() {
+    const raw = localStorage.getItem(REPAIR_RECORD_STORAGE_KEY);
+    if (!raw) return [];
+    try {
+      const list = JSON.parse(raw);
+      return Array.isArray(list) ? list : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function getDeviceDeletionBlockReasons(device) {
+    const reasons = [];
+    if (!device) return reasons;
+    if (device.spotSchemeId) reasons.push("已关联点检");
+    if (device.patrolSchemeId) reasons.push("已关联巡检");
+    if (device.maintainSchemeId) reasons.push("已关联保养");
+    const deviceId = String(device.id);
+    if (loadCheckRecords().some(function(item) { return String(item.deviceId) === deviceId; })) reasons.push("已存在检查记录");
+    if (loadRepairRecords().some(function(item) { return String(item.deviceId) === deviceId; })) reasons.push("已存在维修记录");
+    return reasons;
+  }
+
+  function openConfirmDeleteModal(message, action) {
+    pendingConfirmDeleteAction = typeof action === "function" ? action : null;
+    document.getElementById("confirmDeleteMessage").textContent = message || "";
+    document.getElementById("confirmDeleteModal").classList.add("active");
+  }
+
+  function closeConfirmDeleteModal() {
+    pendingConfirmDeleteAction = null;
+    document.getElementById("confirmDeleteModal").classList.remove("active");
+  }
+
+  function confirmDeleteModalOk() {
+    const action = pendingConfirmDeleteAction;
+    closeConfirmDeleteModal();
+    if (typeof action === "function") action();
+  }
+
+  function deleteDevice(id) {
+    const devices = getDevices();
+    const target = devices.find(function(item) { return item.id === id; });
+    if (!target) return;
+    const reasons = getDeviceDeletionBlockReasons(target);
+    if (reasons.length) {
+      alert("该设备已" + reasons.join("、") + "，不可删除。");
+      return;
+    }
+    openConfirmDeleteModal("确定删除该设备档案【" + (target.name || "-") + "】？", function() {
+      const next = devices.filter(function(item) { return item.id !== id; });
+      saveDevices(next);
+      selectedIds.delete(id);
+      renderArchive();
+    });
+  }
+
+  function deleteSelectedDevices() {
+    const devices = getDevices();
+    const idsToDelete = new Set();
+    devices.forEach(function(item) {
+      if (item.major !== currentLedger.major) return;
+      if (!selectedIds.has(item.id)) return;
+      idsToDelete.add(item.id);
+    });
+    if (!idsToDelete.size) {
+      alert("请先选择要删除的设备档案");
+      return;
+    }
+    const blocked = [];
+    idsToDelete.forEach(function(id) {
+      const item = devices.find(function(row) { return row.id === id; });
+      const reasons = getDeviceDeletionBlockReasons(item);
+      if (reasons.length) blocked.push((item ? (item.name || "-") : id) + "（" + reasons.join("、") + "）");
+    });
+    if (blocked.length) {
+      alert("以下设备不可删除：\n" + blocked.join("\n"));
+      return;
+    }
+    openConfirmDeleteModal("确定删除已选择的 " + idsToDelete.size + " 项设备档案？", function() {
+      const next = devices.filter(function(item) { return !idsToDelete.has(item.id); });
+      saveDevices(next);
+      idsToDelete.forEach(function(id) { selectedIds.delete(id); });
+      currentPage = 1;
+      renderArchive();
+    });
+  }
+
+  function toggleSelectOne(id, checked) {
+    if (checked) selectedIds.add(id);
+    else selectedIds.delete(id);
+    updateSelectionUI();
+  }
+
+  function toggleSelectAllCurrentPage(checked) {
+    const filtered = getFilteredDevices();
+    const pageSize = getCurrentPageSize();
+    const start = (currentPage - 1) * pageSize;
+    const pageData = filtered.slice(start, start + pageSize);
+    pageData.forEach(function(item) {
+      if (checked) selectedIds.add(item.id);
+      else selectedIds.delete(item.id);
+    });
+    renderArchive();
+  }
+
+  function updateSelectionUI() {
+    const info = document.getElementById("selectionInfo");
+    info.innerHTML = '已选择 <strong>' + selectedIds.size + '</strong> 项';
+    const batchDeleteBtn = document.getElementById("batchDeleteBtn");
+    if (batchDeleteBtn) batchDeleteBtn.style.display = selectedIds.size > 0 ? "inline-flex" : "none";
+
+    const filtered = getFilteredDevices();
+    const pageSize = getCurrentPageSize();
+    const start = (currentPage - 1) * pageSize;
+    const pageData = filtered.slice(start, start + pageSize);
+    const total = pageData.length;
+    const selectedOnPage = pageData.filter(function(item) { return selectedIds.has(item.id); }).length;
+    const selectAll = document.getElementById("selectAllCheckbox");
+    if (selectAll) {
+      selectAll.checked = total > 0 && selectedOnPage === total;
+      selectAll.indeterminate = selectedOnPage > 0 && selectedOnPage < total;
+    }
+  }
+
+  function renderArchive() {
+    syncFiltersOptions();
+    syncLedgerMenu();
+    syncPageSizeDisplay();
+    syncViewLayout();
+    const filtered = getFilteredDevices();
+    const pageSize = getCurrentPageSize();
+    const totalPages = getTotalPages(filtered.length);
+    if (currentPage < 1) currentPage = 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    const start = (currentPage - 1) * pageSize;
+    const pageData = filtered.slice(start, start + pageSize);
+    const tbody = document.getElementById("tableBody");
+    const table = document.getElementById("archiveTable");
+    const emptyState = document.getElementById("emptyState");
+    const cardGrid = document.getElementById("cardGrid");
+    const cardEmpty = document.getElementById("cardEmptyState");
+
+    if (!pageData.length) {
+      tbody.innerHTML = "";
+      table.style.display = filtered.length === 0 ? "none" : "table";
+      emptyState.style.display = filtered.length === 0 && currentView === "list" ? "block" : "none";
+      cardGrid.innerHTML = "";
+      cardEmpty.style.display = filtered.length === 0 && currentView === "grid" ? "block" : "none";
+    } else {
+      emptyState.style.display = "none";
+      cardEmpty.style.display = "none";
+      table.style.display = "table";
+
+	      tbody.innerHTML = pageData.map(function(item) {
+        const usageDuration = getDeviceUsageDuration(item.inUseDate);
+	        return `
+	          <tr>
+	            <td><input class="row-check" type="checkbox" ${selectedIds.has(item.id) ? "checked" : ""} onchange="toggleSelectOne(${item.id}, this.checked)"></td>
+	            <td>${item.type}</td>
+	            <td>${item.name}</td>
+	            <td>${item.code}</td>
+	            <td>${item.dept}</td>
+	            <td>${item.location}</td>
+	            <td>${usageDuration}</td>
+	            <td><span class="status-pill ${item.tone}">${item.status}</span></td>
+	            <td>
+              <div class="action-links">
+                <a class="table-link" href="${createDetailUrl(item.id)}">查看设备详情</a>
+                <span class="action-separator">|</span>
+                <a class="table-link" href="javascript:void(0)" onclick="openStatusModal(${item.id})">变更设备状态</a>
+                <span class="action-separator">|</span>
+                <a class="table-link" href="javascript:void(0)" onclick="openAddDeviceModal(${item.id})">编辑</a>
+                <span class="action-separator">|</span>
+                <a class="table-link danger" href="javascript:void(0)" onclick="deleteDevice(${item.id})">删除</a>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+	      cardGrid.innerHTML = pageData.map(function(item) {
+        const usageDuration = getDeviceUsageDuration(item.inUseDate);
+		        return `
+		          <div class="device-card ${getCardClass(item.tone)}">
+		            <input class="card-check" type="checkbox" ${selectedIds.has(item.id) ? "checked" : ""} onchange="toggleSelectOne(${item.id}, this.checked)">
+                <div class="device-card-head">
+                  <div class="device-card-title">
+                    <strong title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</strong>
+                    <span>设备编号：${escapeHtml(item.code || "-")}</span>
+                  </div>
+                  <div class="device-card-tags">
+                    <span class="type-pill">${escapeHtml(item.type || "-")}</span>
+                    <span class="status-pill ${item.tone}">${escapeHtml(item.status || "-")}</span>
+                  </div>
+                </div>
+                <div class="device-card-body">
+		              ${getDeviceThumbMarkup(item)}
+		              <div class="device-meta">
+                    <div class="device-meta-grid">
+                      <div class="device-meta-item">
+                        <label>规格型号</label>
+                        <strong title="${escapeHtml(item.model || "-")}">${escapeHtml(item.model || "-")}</strong>
+                      </div>
+                      <div class="device-meta-item">
+                        <label>设备归属部门</label>
+                        <strong title="${escapeHtml(item.dept || "-")}">${escapeHtml(item.dept || "-")}</strong>
+                      </div>
+                      <div class="device-meta-item">
+                        <label>设备位置</label>
+                        <strong title="${escapeHtml(item.location || "-")}">${escapeHtml(item.location || "-")}</strong>
+                      </div>
+                      <div class="device-meta-item">
+                        <label>设备责任人</label>
+                        <strong title="${escapeHtml(item.owner || "-")}">${escapeHtml(item.owner || "-")}</strong>
+                      </div>
+                    </div>
+                    <div class="device-card-footer">
+                      <span class="device-usage-chip">已使用 ${escapeHtml(usageDuration)}</span>
+                      <div class="device-card-actions">
+                        <a class="table-link" href="${createDetailUrl(item.id)}">详情</a>
+                        <a class="table-link" href="javascript:void(0)" onclick="openStatusModal(${item.id})">变更状态</a>
+                        <a class="table-link" href="javascript:void(0)" onclick="openAddDeviceModal(${item.id})">修改</a>
+                        <a class="table-link danger" href="javascript:void(0)" onclick="deleteDevice(${item.id})">删除</a>
+                      </div>
+                    </div>
+		              </div>
+                </div>
+		          </div>
+		        `;
+	      }).join("");
+    }
+
+    updateSelectionUI();
+    document.getElementById("pageInfo").textContent = "共 " + filtered.length + " 条";
+    document.getElementById("currentPageBtn").textContent = currentPage;
+    document.getElementById("pageJump").value = currentPage;
+    document.getElementById("prevBtn").disabled = currentPage <= 1;
+    document.getElementById("nextBtn").disabled = currentPage >= totalPages;
+  }
+
+  function switchView(view) {
+    currentView = view;
+    currentPage = 1;
+    renderArchive();
+  }
+
+  function prevPage() {
+    currentPage = Math.max(1, currentPage - 1);
+    renderArchive();
+  }
+
+  function nextPage() {
+    currentPage = Math.min(getTotalPages(getFilteredDevices().length), currentPage + 1);
+    renderArchive();
+  }
+
+  function jumpToPage() {
+    const totalPages = getTotalPages(getFilteredDevices().length);
+    const page = parseInt(document.getElementById("pageJump").value, 10);
+    if (!Number.isNaN(page)) {
+      currentPage = Math.min(Math.max(page, 1), totalPages);
+      renderArchive();
+    }
+  }
+
+  document.getElementById("typeFilter").addEventListener("change", function() { currentPage = 1; renderArchive(); });
+  document.getElementById("statusFilter").addEventListener("change", function() { currentPage = 1; renderArchive(); });
+  document.getElementById("deptFilter").addEventListener("change", function() { currentPage = 1; renderArchive(); });
+  document.getElementById("nameFilter").addEventListener("input", function() { currentPage = 1; renderArchive(); });
+  document.getElementById("codeFilter").addEventListener("input", function() { currentPage = 1; renderArchive(); });
+  document.getElementById("addMovable").addEventListener("change", function() {
+    syncMovableFields();
+  });
+  document.getElementById("addType").addEventListener("change", function() {
+    fillSchemeOptions("", "", this.value);
+    syncDeviceSchemeCycles();
+  });
+  document.getElementById("addSpotScheme").addEventListener("change", function() {
+    syncDeviceSchemeCycles();
+  });
+  document.getElementById("addMaintainScheme").addEventListener("change", function() {
+    syncDeviceSchemeCycles();
+  });
+  document.getElementById("addDept").addEventListener("change", function() {
+    fillOwnerOptions("");
+  });
+  document.getElementById("addRiskLevel").addEventListener("change", function() {
+    syncRiskLevelHint();
+  });
+  document.addEventListener("click", function(event) {
+    const pop = document.getElementById("markerPopover");
+    if (!pop || !pop.classList.contains("active")) return;
+    const target = event.target;
+    if (pop.contains(target)) return;
+    if (target && target.classList && target.classList.contains("dev-marker")) return;
+    hideMarkerNote();
+  });
+  ["spot","maintain"].forEach(function(prefix) {
+    ["CycleVal","CycleUnit","CycleRule"].forEach(function(suffix) {
+      document.getElementById(prefix + suffix).addEventListener("input", function() { syncCycleBuilder(prefix); });
+      document.getElementById(prefix + suffix).addEventListener("change", function() { syncCycleBuilder(prefix); });
+    });
+  });
+  document.getElementById("addCode").addEventListener("input", function() {
+    drawPseudoQr("deviceQrCanvas", this.value.trim());
+  });
+  document.getElementById("devicePhotoInput").addEventListener("change", function(event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) {
+      event.target.value = "";
+      return;
+    }
+    addDevicePhotosFromFiles(files);
+    event.target.value = "";
+  });
+  document.getElementById("pageJump").addEventListener("keydown", function(event) { if (event.key === "Enter") jumpToPage(); });
+  document.getElementById("importUploadModal").addEventListener("click", function(event) {
+    if (event.target === this) closeImportUploadModal();
+  });
+  document.getElementById("importConfirmModal").addEventListener("click", function(event) {
+    if (event.target === this) closeImportConfirmModal();
+  });
+  document.getElementById("statusModal").addEventListener("click", function(event) {
+    if (event.target === this) closeStatusModal();
+  });
+  document.getElementById("deviceModal").addEventListener("click", function(event) {
+    if (event.target === this) closeAddDeviceModal();
+  });
+
+  renderArchive();
+</script>
+</body>
+</html>

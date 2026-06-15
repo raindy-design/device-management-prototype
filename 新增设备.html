@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新增设备</title>
+<style>
+  :root {
+    --bg:#eeeef0; --surface:#fff; --line:#e7e8eb; --border:#dcdde1; --text:#242424; --muted:#6f7686;
+    --primary:#165dff; --primary-soft:#eff4ff; --navy:#003c8d; --radius:4px; --sidebar-width:220px; --topbar-height:72px; --shadow:0 2px 8px rgba(0,0,0,.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"SourceHanSansCN-Regular","Helvetica Neue","Helvetica","DIN-Medium","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:22px;}
+  button,input,select,textarea{font:inherit;}
+  .app-shell{height:100vh;overflow:hidden;}
+  .system-topbar{height:var(--topbar-height);background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 16px;box-shadow:var(--shadow);}
+  .brand-wrap{display:flex;align-items:center;gap:12px;min-width:255px;}
+  .brand-mark{width:32px;height:32px;border-radius:4px;background:#fff;color:#1f3b71;font-size:18px;font-weight:700;line-height:32px;text-align:center;}
+  .brand-name{font-size:16px;font-weight:700;}
+  .top-nav{display:flex;align-items:stretch;gap:2px;height:100%;flex:1;justify-content:center;}
+  .top-nav-item{min-width:100px;padding:0 16px;display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(255,255,255,.92);}
+  .top-nav-item.active{background:var(--primary);font-weight:600;}
+  .topbar-actions{min-width:220px;display:flex;justify-content:flex-end;align-items:center;gap:14px;font-size:12px;}
+  .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#dde9ff,#f7fbff);border:1px solid rgba(255,255,255,.55);}
+  .layout{display:grid;grid-template-columns:var(--sidebar-width) 1fr;height:calc(100vh - var(--topbar-height));overflow:hidden;}
+  .sidebar{position:fixed;left:0;top:var(--topbar-height);bottom:0;width:var(--sidebar-width);background:#f7fbfe;border-right:1px solid var(--border);padding:10px 0 24px;overflow:auto;z-index:5;}
+  .menu-item,.submenu-item{min-height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 16px;color:#606266;font-size:13px;text-decoration:none;}
+  .menu-item-left,.submenu-item-left{display:flex;align-items:center;gap:10px;}
+  .menu-icon{width:14px;height:14px;border:1.5px solid #8a97a9;border-radius:50%;position:relative;}
+  .menu-icon::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#8a97a9;opacity:.35;}
+  .submenu-item{padding-left:32px;position:relative;text-decoration:none;}
+  .submenu-item.active{color:var(--primary);background:#edf3ff;}
+  .submenu-item.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary);}
+  .submenu-child{padding-left:50px;font-size:12px;color:#6b7280;}
+  .submenu-child.active{color:var(--primary);background:#f5f8ff;}
+  .submenu-grandchild{padding-left:68px;font-size:12px;color:#6b7280;}
+  .submenu-grandchild.active{color:var(--primary);background:#f5f8ff;}
+  .main{grid-column:2;padding:24px;min-width:1280px;height:calc(100vh - var(--topbar-height));overflow:auto;}
+  .breadcrumb{color:var(--muted);font-size:13px;margin:0 0 12px 2px;}
+  .breadcrumb span{color:#c0c4cc;margin:0 6px;}
+  .panel{background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+  .head-strip{display:grid;grid-template-columns:220px 220px 220px 1fr 40px;align-items:center;height:40px;border-bottom:1px solid var(--line);font-size:13px;}
+  .head-strip div{padding:0 14px;border-right:1px solid #edf2f7;}
+  .head-strip div:last-child{border-right:none;text-align:center;padding:0;}
+  .rotate-icon{font-size:20px;color:#606266;}
+  .tabs{display:flex;align-items:center;height:44px;border-bottom:1px solid var(--line);}
+  .tab{min-width:96px;height:44px;border:none;background:#fff;color:#606266;cursor:pointer;}
+  .tab.active{color:var(--primary);border-bottom:2px solid var(--primary);}
+  .content{padding:16px 18px 20px;}
+  .tab-pane{display:none;}
+  .tab-pane.active{display:block;}
+  .form-layout{display:grid;grid-template-columns:180px 1fr;gap:18px;}
+  .media-side{padding-right:18px;border-right:1px solid #edf2f7;}
+  .photo-label,.qr-label{text-align:center;font-size:12px;color:#606266;}
+  .device-cover-preview{width:128px;height:128px;background:#f5f7fa;border:1px solid #e4e7ed;border-radius:8px;margin:10px auto 10px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .device-cover-preview img{width:100%;height:100%;object-fit:cover;display:block;}
+  .qr-canvas-wrap{margin:16px auto 10px;width:128px;height:128px;padding:10px;border:1px solid #e4e7ed;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;}
+  .qr-canvas-wrap canvas{width:108px;height:108px;}
+  .form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 18px;}
+  .field label{display:block;font-size:13px;color:#606266;margin-bottom:8px;}
+  .required{color:#ff4d4f;margin-left:2px;}
+  .field input,.field select,.field textarea{
+    width:100%;height:32px;border:1px solid var(--border);border-radius:4px;padding:0 10px;outline:none;background:#fff;
+  }
+  .field textarea{height:76px;padding-top:8px;padding-bottom:8px;resize:vertical;}
+  .field.full{grid-column:1 / -1;}
+  .person-input{position:relative;}
+  .person-input::after{content:"👤";position:absolute;right:10px;top:7px;font-size:13px;}
+  .attach-layout{display:grid;grid-template-columns:140px 1fr;gap:18px;}
+  .attach-menu{padding-right:18px;border-right:1px solid #edf2f7;}
+  .attach-menu button{
+    width:100%;height:38px;border:none;background:#fff;color:#606266;cursor:pointer;padding:0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .attach-menu button.active{color:var(--primary);}
+  .attach-count{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#eef2f7;color:#7d8aa0;font-size:12px;line-height:22px;text-align:center;flex:none;}
+  .attach-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;}
+  .attach-toolbar-title{font-size:13px;color:#606266;}
+  .attach-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .attach-current{font-size:13px;color:#606266;margin-bottom:10px;}
+  .attach-current strong{color:#303133;}
+  .upload-box{
+    width:300px;height:156px;border:1px dashed #d6deea;background:#fafcff;display:grid;place-items:center;text-align:center;color:#606266;
+  }
+  .upload-box strong{display:block;font-size:20px;line-height:1;margin-bottom:8px;}
+  .attach-tip{font-size:12px;color:#909399;line-height:1.8;}
+  .file-list{margin-top:18px;display:grid;gap:10px;}
+  .file-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid #e4e7ed;border-radius:6px;background:#fff;}
+  .file-main{display:flex;align-items:center;gap:12px;}
+  .file-icon{width:32px;height:32px;border-radius:6px;background:#ff4d4f;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;}
+  .file-meta strong{display:block;font-size:13px;margin-bottom:4px;}
+  .file-meta span{font-size:12px;color:#909399;}
+  .device-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,140px);gap:12px;margin-top:12px;justify-content:start;align-content:start;}
+  .device-photo-tile{border:1px solid #e6edf5;border-radius:8px;background:#fff;overflow:hidden;position:relative;height:96px;}
+  .device-photo-tile img{width:100%;height:100%;object-fit:cover;display:block;}
+  .device-photo-tile.add{border:1px dashed #cfd8e3;background:#fafcff;display:flex;align-items:center;justify-content:center;color:#8f9bad;font-size:13px;cursor:pointer;}
+  .device-photo-badge{position:absolute;top:8px;left:8px;background:rgba(17, 104, 250, 0.92);color:#fff;font-size:12px;padding:3px 8px;border-radius:999px;}
+  .device-photo-actions{position:absolute;left:0;right:0;bottom:0;padding:8px 10px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,0.6));display:flex;justify-content:flex-end;gap:12px;}
+  .device-photo-actions a{color:#fff;font-size:12px;text-decoration:none;cursor:pointer;white-space:nowrap;}
+  .device-photo-actions a:hover{text-decoration:underline;}
+  .footer-actions{display:flex;justify-content:center;gap:66px;padding-top:22px;}
+  .btn{height:32px;padding:0 18px;border-radius:4px;border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .btn-primary:hover{background:#3975ff;border-color:#3975ff;}
+  .btn-default{background:#fff;border-color:var(--border);color:#424a57;}
+  .btn-default:hover{color:var(--primary);border-color:var(--primary);background:var(--primary-soft);}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="system-topbar">
+    <div class="brand-wrap"><div class="brand-mark">U</div><div class="brand-name">联投赛湾磷管平台</div></div>
+    <nav class="top-nav">
+      <div class="top-nav-item">工作台</div><div class="top-nav-item">迈灵大模型</div><div class="top-nav-item">安全管理</div>
+      <div class="top-nav-item">生产管理</div><div class="top-nav-item active">设备管理</div><div class="top-nav-item">胶带管理</div><div class="top-nav-item">矿山管理</div><div class="top-nav-item">系统管理</div>
+    </nav>
+    <div class="topbar-actions"><span class="avatar"></span><span>管理员</span></div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+  <a class="menu-item" href="./设备类型管理.html"><div class="menu-item-left"><span class="menu-icon"></span><span>设备管理</span></div><span>⌄</span></a>
+  <a class="submenu-item" id="menu-type" href="./设备类型管理.html"><div class="submenu-item-left"><span>设备类型管理</span></div></a>
+  <a class="submenu-item active" id="menu-ledger-parent" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>设备台账</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child active" id="menu-jd-ledger" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>机电设备台账</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-ts-ledger" href="./设备档案.html?ledger=ts"><div class="submenu-item-left"><span>特种设备台账</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-dq-ledger" href="./设备档案.html?ledger=dq"><div class="submenu-item-left"><span>电气设备台账</span></div></a>
+  <a class="submenu-item" id="menu-spot-parent" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-spot-scheme" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-spot-record" href="./设备检查记录.html?record=spot"><div class="submenu-item-left"><span>设备点检记录</span></div></a>
+  <a class="submenu-item" id="menu-patrol-parent" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-patrol-scheme" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-patrol-record" href="./设备检查记录.html?record=patrol"><div class="submenu-item-left"><span>设备巡检记录</span></div></a>
+  <a class="submenu-item" id="menu-maintain-parent" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-maintain-scheme" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-maintain-record" href="./设备检查记录.html?record=maintain"><div class="submenu-item-left"><span>设备保养记录</span></div></a>
+  <a class="submenu-item" id="menu-repair" href="./设备维修记录.html"><div class="submenu-item-left"><span>设备维修记录</span></div></a>
+  <a class="submenu-item" id="menu-scrap" href="./设备功能占位.html?page=设备报废记录"><div class="submenu-item-left"><span>设备报废记录</span></div></a>
+</aside>
+    <main class="main">
+      <div class="breadcrumb">设备管理 <span>›</span> 设备档案 <span>›</span> 新增设备</div>
+      <section class="panel">
+        <div class="head-strip">
+          <div><strong>设备类型：</strong><span id="headType">矿用运输设备</span></div>
+          <div><strong>设备名称：</strong><span id="headName">运输车</span></div>
+          <div><strong>设备编号：</strong><span id="headCode">YSCCHS7807</span></div>
+          <div></div>
+          <div class="rotate-icon">⟳</div>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-tab="basic" onclick="switchTab('basic')">基本信息</button>
+          <button class="tab" data-tab="attach" onclick="switchTab('attach')">设备附件</button>
+        </div>
+        <div class="content">
+          <div class="tab-pane active" id="pane-basic">
+            <div class="form-layout">
+              <div class="media-side">
+                <div class="device-cover-preview"><img id="addDeviceCoverImg" alt="设备照片" style="display:none;"></div>
+                <div class="photo-label">设备照片</div>
+                <div class="qr-canvas-wrap"><canvas id="addQrCanvas" width="108" height="108"></canvas></div>
+                <div class="qr-label">设备二维码</div>
+              </div>
+              <div>
+                <div class="form-grid">
+                  <div class="field"><label>设备类型<span class="required">*</span></label><select id="fType"><option>矿用运输设备</option><option>采掘设备</option><option>电动机</option><option>锅炉</option></select></div>
+                  <div class="field"><label>设备名称<span class="required">*</span></label><input id="fName" value="运输车"></div>
+                  <div class="field"><label>设备编号<span class="required">*</span></label><input id="fCode" value="YSCCHS7807"></div>
+                  <div class="field"><label>规格型号</label><input id="fModel" value="UQ-12"></div>
+                  <div class="field"><label>设备所属部门</label><select id="fDept"><option>安全部</option><option>机电部</option><option>选矿车间</option></select></div>
+                  <div class="field"><label>设备责任人</label><div class="person-input"><input id="fOwner" value="张伟"></div></div>
+                  <div class="field"><label>设备状态</label><select id="fStatus"><option>正常运行</option><option>带病运行</option><option>维修中</option><option>备用</option><option>报废</option></select></div>
+                  <div class="field"><label>投入使用时间</label><input id="fInUseDate" value="2024-11-11"></div>
+                  <div class="field"><label>所属矿区</label><input id="fArea" value="一采区"></div>
+                  <div class="field"><label>设备安装地点</label><input id="fInstallSite" value="运输大巷"></div>
+                  <div class="field"><label>固定/移动设备</label><select id="fMovable"><option value="否">固定设备</option><option value="是">移动设备</option></select></div>
+                  <div class="field"><label>设备当前位置</label><input id="fLocation" value="一采区运输线"></div>
+                  <div class="field"><label>设备厂家</label><input id="fVendor" value="武汉矿机厂"></div>
+                  <div class="field"><label>出厂日期</label><input id="fManufactureDate" value="2024-06-18"></div>
+                  <div class="field"><label>出厂编号</label><input id="fFactoryCode" value="CC20240618021"></div>
+                  <div class="field"><label>使用年限（年）</label><input id="fLifeYears" value="8"></div>
+                  <div class="field"><label>设备重量</label><input id="fWeight" value="12t"></div>
+                  <div class="field"><label>功率</label><input id="fPower" value="90kW"></div>
+                  <div class="field"><label>技术参数</label><input id="fParams" value="载重 12 吨"></div>
+                  <div class="field full"><label>说明</label><textarea id="fDesc">用于井下矿石运输，支持日常点检、巡检与维修记录关联。</textarea></div>
+                </div>
+                <div class="footer-actions">
+                  <button class="btn btn-primary" id="submitBtn" onclick="saveDevice()">提交</button>
+                  <a class="btn btn-default" href="./设备档案.html" style="text-decoration:none;">返回</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-pane" id="pane-attach">
+            <div class="attach-layout">
+              <div class="attach-menu" id="attachMenu"></div>
+              <div>
+                <div class="attach-toolbar">
+                  <div class="attach-toolbar-title">支持自定义附件分类，并按当前分类上传任意格式文件。</div>
+                  <div class="attach-actions">
+                    <button class="btn btn-default" type="button" onclick="addAttachType()">新增附件类型</button>
+                    <button class="btn btn-primary" type="button" onclick="triggerAttachUpload()">上传附件</button>
+                    <input id="attachInput" type="file" hidden multiple onchange="handleAttachUpload(event)">
+                      <input id="devicePhotoInput" type="file" accept="image/*" hidden multiple onchange="handleDevicePhotoUpload(event)">
+                  </div>
+                </div>
+                <div id="attachFilesShell">
+                  <div class="attach-current">当前分类：<strong id="attachCurrentLabel">产品说明书</strong></div>
+                  <div class="upload-box">
+                    <div>
+                      <strong id="attachUploadTitle">点击上传当前分类附件</strong>
+                      <div>支持任意格式文件上传</div>
+                      <div class="attach-tip">可上传 PDF、DOC、DOCX、XLS、ZIP、JPG、PNG 等文件，原型内支持预览已上传内容。</div>
+                    </div>
+                  </div>
+                  <div class="file-list" id="attachList"></div>
+                </div>
+                <div id="attachPhotosShell" style="display:none;">
+                  <div class="device-photo-grid" id="devicePhotoList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "device_archive_records_v1";
+  const TYPE_STORAGE_KEY = "device_type_records_v1";
+  const ATTACH_PHOTO_TAB_KEY = "__photos__";
+  const DEFAULT_ATTACH_TYPES = [
+    { key: "manual", name: "产品说明书" },
+    { key: "guide", name: "操作手册" },
+    { key: "cert", name: "设备证书" },
+    { key: "other", name: "其他资料" }
+  ];
+
+  let attachCategories = createDefaultAttachCategories();
+  let currentAttachTab = "manual";
+  let editingId = null;
+  let devicePhotoDraft = { photoList: [], coverIndex: 0 };
+
+  function getDefaultDevices() {
+    return [
+      { id: 1, major: "机电设备", type: "矿用运输设备", name: "运输车", code: "YSCCHS7807", model: "UQ-12", dept: "安全部", location: "X区运输巷", status: "正常运行", tone: "running", owner: "张伟", inUseDate: "2024-11-11", area: "一采区", installSite: "运输大巷", movable: "是", vendor: "武汉矿机厂", manufactureDate: "2024-06-18", factoryCode: "CC20240618021", lifeYears: "8", weight: "12t", power: "90kW", params: "载重 12 吨", desc: "用于井下矿石运输，支持点检、巡检与维修记录关联。", createTime: "2024-11-11 08:51" },
+      { id: 2, major: "机电设备", type: "采掘设备", name: "采煤台车", code: "CMTC-2201", model: "CM-8", dept: "选矿车间", location: "采区东侧", status: "带病运行", tone: "maintain", owner: "陈静", inUseDate: "2024-08-03", area: "东采区", installSite: "采区工作面", movable: "是", vendor: "襄阳重工", manufactureDate: "2024-05-09", factoryCode: "CM20240509018", lifeYears: "6", weight: "18t", power: "132kW", params: "载重 8 吨", desc: "井下采装联合作业设备。", createTime: "2024-08-03 10:20" }
+    ];
+  }
+
+  function buildDemoPhotoDataUrl(text, hex) {
+    const safeText = String(text || "设备").slice(0, 10);
+    const bg = String(hex || "#165dff");
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="${bg}" stop-opacity="0.92"/>
+            <stop offset="1" stop-color="#111827" stop-opacity="0.25"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="48" fill="url(#g)"/>
+        <rect x="34" y="34" width="444" height="444" rx="40" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.22)"/>
+        <text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" font-size="44" font-family="Microsoft YaHei, Arial" fill="#ffffff" font-weight="700">${safeText}</text>
+        <text x="50%" y="62%" text-anchor="middle" dominant-baseline="middle" font-size="18" font-family="Microsoft YaHei, Arial" fill="rgba(255,255,255,0.92)">${String(text || "").slice(0, 18)}</text>
+      </svg>
+    `.trim();
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  function ensureDeviceDemoPhotos(device) {
+    const current = device || {};
+    let list = Array.isArray(current.photoList) ? current.photoList.filter(Boolean) : [];
+    if (!list.length && current.photoData) list = [current.photoData];
+    if (!list.length) {
+      const palette = ["#165dff", "#13c2c2", "#52c41a", "#fa8c16", "#eb2f96"];
+      const base = String(current.code || current.name || current.id || "device");
+      let seed = 0;
+      base.split("").forEach(function(char) { seed = (seed * 31 + char.charCodeAt(0)) >>> 0; });
+      const color = palette[seed % palette.length];
+      const label = String(current.name || "设备").trim() || "设备";
+      list = [
+        buildDemoPhotoDataUrl(label, color),
+        buildDemoPhotoDataUrl(label + "（侧视）", color),
+        buildDemoPhotoDataUrl(label + "（铭牌）", color)
+      ];
+      current.photoList = list.slice();
+      current.coverIndex = 0;
+      current.photoData = list[0] || "";
+      return true;
+    }
+    return false;
+  }
+
+  function loadDevices() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const defaults = getDefaultDevices();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaults));
+      return defaults;
+    }
+    try { return JSON.parse(raw); } catch (error) {
+      const defaults = getDefaultDevices();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaults));
+      return defaults;
+    }
+  }
+
+  function loadTypes() {
+    const raw = localStorage.getItem(TYPE_STORAGE_KEY);
+    if (!raw) {
+      return ["矿用运输设备", "采掘设备", "电动机", "锅炉"];
+    }
+    try {
+      return JSON.parse(raw).map(function(item) { return item.name; });
+    } catch (error) {
+      return ["矿用运输设备", "采掘设备", "电动机", "锅炉"];
+    }
+  }
+
+  function renderTypeOptions(selected) {
+    const options = loadTypes();
+    const select = document.getElementById("fType");
+    select.innerHTML = options.map(function(name) {
+      return '<option value="' + name + '">' + name + '</option>';
+    }).join("");
+    if (selected && options.includes(selected)) select.value = selected;
+  }
+
+  function saveDevices(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function getQueryParam(name) {
+    return new URLSearchParams(window.location.search).get(name);
+  }
+
+  function getMajorByType(type) {
+    const majorMap = {
+      "采掘设备": "机电设备",
+      "装载设备": "机电设备",
+      "提升设备": "机电设备",
+      "矿用运输设备": "机电设备",
+      "电动机": "电气设备",
+      "传感器": "电气设备",
+      "开关设备": "电气设备",
+      "变频器": "电气设备",
+      "变压器": "电气设备",
+      "锅炉": "特种设备",
+      "压力容器": "特种设备",
+      "气瓶": "特种设备",
+      "压力管道": "特种设备"
+    };
+    return majorMap[type] || "机电设备";
+  }
+
+  function getToneByStatus(status) {
+    if (status === "正常运行") return "running";
+    if (status === "带病运行") return "maintain";
+    if (status === "维修中") return "repair";
+    if (status === "报废") return "scrap";
+    return "ready";
+  }
+
+  function syncHead() {
+    document.getElementById("headType").textContent = document.getElementById("fType").value || "-";
+    document.getElementById("headName").textContent = document.getElementById("fName").value || "-";
+    document.getElementById("headCode").textContent = document.getElementById("fCode").value || "-";
+    drawPseudoQr("addQrCanvas", document.getElementById("fCode").value || document.getElementById("fName").value || "device");
+  }
+
+  function escapeText(text) {
+    return String(text || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function createDefaultAttachCategories() {
+    return DEFAULT_ATTACH_TYPES.map(function(item) {
+      return { key: item.key, name: item.name, files: [] };
+    });
+  }
+
+  function cloneAttachFiles(files) {
+    return Array.isArray(files) ? files.map(function(file) {
+      return {
+        name: file.name || "未命名附件",
+        size: file.size || "-",
+        time: file.time || "-",
+        dataUrl: file.dataUrl || ""
+      };
+    }) : [];
+  }
+
+  function buildAttachKey() {
+    return "custom_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function normalizeAttachments(attachments) {
+    let categories = [];
+    if (Array.isArray(attachments)) {
+      categories = attachments;
+    } else if (attachments && Array.isArray(attachments.categories)) {
+      categories = attachments.categories;
+    } else {
+      const source = attachments || {};
+      categories = DEFAULT_ATTACH_TYPES.map(function(item) {
+        return { key: item.key, name: item.name, files: source[item.key] };
+      });
+    }
+    const normalized = [];
+    categories.forEach(function(item, index) {
+      if (!item) return;
+      normalized.push({
+        key: item.key || ("attach_" + index),
+        name: item.name || ("附件分类" + (index + 1)),
+        files: cloneAttachFiles(item.files)
+      });
+    });
+    const result = DEFAULT_ATTACH_TYPES.map(function(item) {
+      const matched = normalized.find(function(category) { return category.key === item.key; });
+      return matched || { key: item.key, name: item.name, files: [] };
+    });
+    normalized.forEach(function(item) {
+      if (!DEFAULT_ATTACH_TYPES.some(function(meta) { return meta.key === item.key; })) result.push(item);
+    });
+    return result;
+  }
+
+  function serializeAttachments() {
+    return { categories: normalizeAttachments(attachCategories) };
+  }
+
+  function ensureCurrentAttachTab() {
+    if (!Array.isArray(attachCategories) || !attachCategories.length) attachCategories = createDefaultAttachCategories();
+    if (currentAttachTab === ATTACH_PHOTO_TAB_KEY) return;
+    if (!attachCategories.some(function(category) { return category.key === currentAttachTab; })) currentAttachTab = attachCategories[0].key;
+  }
+
+  function getCurrentAttachCategory() {
+    ensureCurrentAttachTab();
+    if (currentAttachTab === ATTACH_PHOTO_TAB_KEY) return null;
+    return attachCategories.find(function(category) { return category.key === currentAttachTab; }) || attachCategories[0];
+  }
+
+  function formatFileSize(bytes) {
+    const size = Number(bytes) || 0;
+    if (size >= 1024 * 1024) return (size / (1024 * 1024)).toFixed(2) + "MB";
+    if (size >= 1024) return (size / 1024).toFixed(2) + "KB";
+    return size + "B";
+  }
+
+  function getAttachmentIconLabel(fileName) {
+    const ext = String(fileName || "").split(".").pop().toUpperCase();
+    return ext ? ext.slice(0, 4) : "FILE";
+  }
+
+  function normalizeDevicePhotoDraft(device) {
+    const list = device && Array.isArray(device.photoList) ? device.photoList.filter(Boolean).slice() : [];
+    if (!list.length && device && device.photoData) list.push(device.photoData);
+    let coverIndex = 0;
+    if (device && Number.isInteger(device.coverIndex) && device.coverIndex >= 0 && device.coverIndex < list.length) {
+      coverIndex = device.coverIndex;
+    } else if (device && device.photoData && list.length) {
+      const matched = list.indexOf(device.photoData);
+      coverIndex = matched >= 0 ? matched : 0;
+    }
+    if (!list.length) coverIndex = 0;
+    return { photoList: list, coverIndex: coverIndex };
+  }
+
+  function getDeviceCoverPhotoData() {
+    const list = Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList : [];
+    if (!list.length) return "";
+    const index = Number.isInteger(devicePhotoDraft.coverIndex) ? devicePhotoDraft.coverIndex : 0;
+    const safeIndex = Math.min(Math.max(index, 0), list.length - 1);
+    return list[safeIndex] || "";
+  }
+
+  function renderDeviceCoverPreview() {
+    const img = document.getElementById("addDeviceCoverImg");
+    if (!img) return;
+    const cover = getDeviceCoverPhotoData();
+    if (cover) {
+      img.src = cover;
+      img.style.display = "block";
+    } else {
+      img.removeAttribute("src");
+      img.style.display = "none";
+    }
+  }
+
+  function triggerDevicePhotoUpload() {
+    const input = document.getElementById("devicePhotoInput");
+    if (input) input.click();
+  }
+
+  function setDevicePhotoCover(index) {
+    const list = Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList : [];
+    if (!list.length) return;
+    if (!Number.isInteger(index) || index < 0 || index >= list.length) return;
+    devicePhotoDraft.coverIndex = index;
+    renderDevicePhotoDraft();
+  }
+
+  function removeDevicePhoto(index) {
+    const list = Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList : [];
+    if (!Number.isInteger(index) || index < 0 || index >= list.length) return;
+    list.splice(index, 1);
+    if (!list.length) {
+      devicePhotoDraft.coverIndex = 0;
+    } else if (index < devicePhotoDraft.coverIndex) {
+      devicePhotoDraft.coverIndex = Math.max(0, devicePhotoDraft.coverIndex - 1);
+    } else if (index === devicePhotoDraft.coverIndex) {
+      devicePhotoDraft.coverIndex = 0;
+    }
+    renderDevicePhotoDraft();
+  }
+
+  function addDevicePhotosFromFiles(files) {
+    const inputFiles = Array.from(files || []);
+    if (!inputFiles.length) return;
+    let pending = inputFiles.length;
+    function done() {
+      pending -= 1;
+      if (pending === 0) renderDevicePhotoDraft();
+    }
+    inputFiles.forEach(function(file) {
+      const reader = new FileReader();
+      reader.onload = function(loadEvent) {
+        const raw = loadEvent && loadEvent.target ? loadEvent.target.result : "";
+        compressImageDataUrl(raw, 900, 0.82, function(result) {
+          devicePhotoDraft.photoList.push(result || raw);
+          done();
+        });
+      };
+      reader.onerror = done;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function compressImageDataUrl(dataUrl, maxSide, quality, callback) {
+    if (!dataUrl || typeof dataUrl !== "string" || dataUrl.indexOf("data:image/") !== 0) {
+      callback(dataUrl);
+      return;
+    }
+    if (dataUrl.indexOf("data:image/svg+xml") === 0) {
+      callback(dataUrl);
+      return;
+    }
+    const img = new Image();
+    img.onload = function() {
+      const w = img.naturalWidth || img.width || 0;
+      const h = img.naturalHeight || img.height || 0;
+      if (!w || !h) {
+        callback(dataUrl);
+        return;
+      }
+      const limit = Math.max(1, Number(maxSide) || 900);
+      const ratio = Math.min(1, limit / Math.max(w, h));
+      const tw = Math.max(1, Math.round(w * ratio));
+      const th = Math.max(1, Math.round(h * ratio));
+      const canvas = document.createElement("canvas");
+      canvas.width = tw;
+      canvas.height = th;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, tw, th);
+      ctx.drawImage(img, 0, 0, tw, th);
+      try {
+        const q = Math.min(0.92, Math.max(0.5, Number(quality) || 0.82));
+        const compressed = canvas.toDataURL("image/jpeg", q);
+        callback(compressed || dataUrl);
+      } catch (error) {
+        callback(dataUrl);
+      }
+    };
+    img.onerror = function() { callback(dataUrl); };
+    img.src = dataUrl;
+  }
+
+  function handleDevicePhotoUpload(event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) {
+      event.target.value = "";
+      return;
+    }
+    addDevicePhotosFromFiles(files);
+    event.target.value = "";
+  }
+
+  function renderDevicePhotoDraft() {
+    const listWrap = document.getElementById("devicePhotoList");
+    if (!listWrap) return;
+    const list = Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList : [];
+    const coverIndex = Number.isInteger(devicePhotoDraft.coverIndex) ? devicePhotoDraft.coverIndex : 0;
+    const tiles = list.map(function(url, idx) {
+      const badge = idx === coverIndex ? '<div class="device-photo-badge">封面</div>' : "";
+      const coverAction = idx === coverIndex ? "" : '<a href="javascript:void(0)" onclick="setDevicePhotoCover(' + idx + ')">设为封面</a>';
+      const deleteAction = '<a href="javascript:void(0)" onclick="removeDevicePhoto(' + idx + ')">删除</a>';
+      const actions = '<div class="device-photo-actions">' + coverAction + deleteAction + "</div>";
+      return '<div class="device-photo-tile"><img src="' + url + '" alt="设备照片">' + badge + actions + "</div>";
+    });
+    tiles.push('<div class="device-photo-tile add" onclick="triggerDevicePhotoUpload()">+ 上传照片</div>');
+    listWrap.innerHTML = tiles.join("");
+    renderDeviceCoverPreview();
+  }
+
+  function getDevicePhotoCount() {
+    const list = Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList.filter(Boolean) : [];
+    return list.length;
+  }
+
+  function syncAttachView() {
+    const showPhotos = currentAttachTab === ATTACH_PHOTO_TAB_KEY;
+    const filesShell = document.getElementById("attachFilesShell");
+    const photosShell = document.getElementById("attachPhotosShell");
+    const actions = document.querySelector(".attach-actions");
+    if (filesShell) filesShell.style.display = showPhotos ? "none" : "";
+    if (photosShell) photosShell.style.display = showPhotos ? "" : "none";
+    if (actions) actions.style.display = showPhotos ? "none" : "";
+    if (showPhotos) renderDevicePhotoDraft();
+  }
+
+  function renderAttachMenu() {
+    ensureCurrentAttachTab();
+    const photoCount = getDevicePhotoCount();
+    const menuItems = [{ key: ATTACH_PHOTO_TAB_KEY, name: "设备照片", files: new Array(photoCount) }].concat(attachCategories);
+    document.getElementById("attachMenu").innerHTML = menuItems.map(function(category) {
+      return `
+        <button class="${category.key === currentAttachTab ? "active" : ""}" type="button" onclick="switchAttachTabByKey('${category.key}')">
+          <span>${escapeText(category.name)}</span>
+          <span class="attach-count">${category.files.length}</span>
+        </button>
+      `;
+    }).join("");
+    if (currentAttachTab === ATTACH_PHOTO_TAB_KEY) {
+      document.getElementById("attachCurrentLabel").textContent = "设备照片";
+      document.getElementById("attachUploadTitle").textContent = "点击上传设备照片";
+    } else {
+      const currentCategory = getCurrentAttachCategory();
+      document.getElementById("attachCurrentLabel").textContent = currentCategory.name;
+      document.getElementById("attachUploadTitle").textContent = '点击上传“' + currentCategory.name + '”附件';
+    }
+  }
+
+  function fillForm(device) {
+    renderTypeOptions(device.type || "矿用运输设备");
+    document.getElementById("fType").value = device.type || "矿用运输设备";
+    document.getElementById("fName").value = device.name || "";
+    document.getElementById("fCode").value = device.code || "";
+    document.getElementById("fModel").value = device.model || "";
+    document.getElementById("fDept").value = device.dept || "安全部";
+    document.getElementById("fOwner").value = device.owner || "";
+    document.getElementById("fStatus").value = device.status || "正常运行";
+    document.getElementById("fInUseDate").value = device.inUseDate || "";
+    document.getElementById("fArea").value = device.area || "";
+    document.getElementById("fInstallSite").value = device.installSite || "";
+    document.getElementById("fMovable").value = device.movable || "否";
+    document.getElementById("fLocation").value = device.location || "";
+    document.getElementById("fVendor").value = device.vendor || "";
+    document.getElementById("fManufactureDate").value = device.manufactureDate || "";
+    document.getElementById("fFactoryCode").value = device.factoryCode || "";
+    document.getElementById("fLifeYears").value = device.lifeYears || "";
+    document.getElementById("fWeight").value = device.weight || "";
+    document.getElementById("fPower").value = device.power || "";
+    document.getElementById("fParams").value = device.params || "";
+    document.getElementById("fDesc").value = device.desc || "";
+    attachCategories = normalizeAttachments(device.attachments);
+    currentAttachTab = "manual";
+    ensureDeviceDemoPhotos(device);
+    devicePhotoDraft = normalizeDevicePhotoDraft(device);
+    renderDeviceCoverPreview();
+    renderAttachList();
+    syncHead();
+  }
+
+  function collectFormData() {
+    return {
+      major: getMajorByType(document.getElementById("fType").value),
+      type: document.getElementById("fType").value,
+      name: document.getElementById("fName").value.trim(),
+      code: document.getElementById("fCode").value.trim(),
+      model: document.getElementById("fModel").value.trim(),
+      dept: document.getElementById("fDept").value,
+      owner: document.getElementById("fOwner").value.trim(),
+      status: document.getElementById("fStatus").value,
+      tone: getToneByStatus(document.getElementById("fStatus").value),
+      inUseDate: document.getElementById("fInUseDate").value.trim(),
+      area: document.getElementById("fArea").value.trim(),
+      installSite: document.getElementById("fInstallSite").value.trim(),
+      movable: document.getElementById("fMovable").value,
+      location: document.getElementById("fLocation").value.trim(),
+      vendor: document.getElementById("fVendor").value.trim(),
+      manufactureDate: document.getElementById("fManufactureDate").value.trim(),
+      factoryCode: document.getElementById("fFactoryCode").value.trim(),
+      lifeYears: document.getElementById("fLifeYears").value.trim(),
+      weight: document.getElementById("fWeight").value.trim(),
+      power: document.getElementById("fPower").value.trim(),
+      params: document.getElementById("fParams").value.trim(),
+      desc: document.getElementById("fDesc").value.trim(),
+      attachments: serializeAttachments(),
+      photoList: (Array.isArray(devicePhotoDraft.photoList) ? devicePhotoDraft.photoList.filter(Boolean) : []),
+      coverIndex: (Number.isInteger(devicePhotoDraft.coverIndex) ? devicePhotoDraft.coverIndex : 0),
+      photoData: getDeviceCoverPhotoData()
+    };
+  }
+
+  function saveDevice() {
+    const payload = collectFormData();
+    if (!payload.type || !payload.name || !payload.code) {
+      alert("请填写必填项：设备类型、设备名称、设备编号");
+      return;
+    }
+    const devices = loadDevices();
+    if (editingId) {
+      const index = devices.findIndex(function(item) { return item.id === editingId; });
+      if (index !== -1) devices[index] = { ...devices[index], ...payload };
+    } else {
+      const maxId = devices.length ? Math.max.apply(null, devices.map(function(item) { return item.id; })) : 0;
+      devices.unshift({ id: maxId + 1, createTime: new Date().toISOString().slice(0, 16).replace("T", " "), ...payload });
+    }
+    saveDevices(devices);
+    window.location.href = "./设备档案.html";
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll(".tab").forEach(function(item) {
+      item.classList.toggle("active", item.dataset.tab === tab);
+    });
+    document.querySelectorAll(".tab-pane").forEach(function(item) {
+      item.classList.toggle("active", item.id === "pane-" + tab);
+    });
+  }
+
+  function renderAttachList() {
+    const list = document.getElementById("attachList");
+    const currentCategory = getCurrentAttachCategory();
+    const files = currentCategory && currentCategory.files ? currentCategory.files : [];
+    renderAttachMenu();
+    syncAttachView();
+    if (currentAttachTab === ATTACH_PHOTO_TAB_KEY) return;
+    list.innerHTML = files.map(function(file, index) {
+      return `
+        <div class="file-card">
+          <div class="file-main">
+            <div class="file-icon">${getAttachmentIconLabel(file.name)}</div>
+            <div class="file-meta">
+              <strong>${escapeText(file.name)}</strong>
+              <span>${escapeText(file.size)} · 上传时间 ${escapeText(file.time)} · 分类 ${escapeText(currentCategory.name)}</span>
+            </div>
+          </div>
+          <button class="btn btn-default" style="height:28px;padding:0 12px;" type="button" onclick="previewAttach(${index})">预览</button>
+        </div>
+      `;
+    }).join("") || '<div class="file-card"><div class="file-main"><div class="file-meta"><strong>暂无附件</strong><span>当前分类下还没有上传文件</span></div></div></div>';
+  }
+
+  function switchAttachTabByKey(key) {
+    currentAttachTab = key;
+    renderAttachList();
+  }
+
+  function addAttachType() {
+    const name = window.prompt("请输入附件类型名称", "");
+    if (name === null) return;
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      alert("附件类型名称不能为空");
+      return;
+    }
+    if (attachCategories.some(function(category) { return category.name === trimmedName; })) {
+      alert("附件类型已存在，请重新命名");
+      return;
+    }
+    const newCategory = { key: buildAttachKey(), name: trimmedName, files: [] };
+    attachCategories.push(newCategory);
+    currentAttachTab = newCategory.key;
+    renderAttachList();
+  }
+
+  function triggerAttachUpload() {
+    if (currentAttachTab === ATTACH_PHOTO_TAB_KEY) return;
+    document.getElementById("attachInput").click();
+  }
+
+  function handleAttachUpload(event) {
+    if (currentAttachTab === ATTACH_PHOTO_TAB_KEY) {
+      event.target.value = "";
+      return;
+    }
+    const files = Array.from(event.target.files || []);
+    const currentCategory = getCurrentAttachCategory();
+    if (!files.length || !currentCategory) {
+      event.target.value = "";
+      return;
+    }
+    let pending = files.length;
+    files.forEach(function(file) {
+      const reader = new FileReader();
+      reader.onload = function(loadEvent) {
+        currentCategory.files.unshift({
+          name: file.name,
+          size: formatFileSize(file.size),
+          time: new Date().toISOString().slice(0, 16).replace("T", " "),
+          dataUrl: loadEvent.target.result
+        });
+        pending -= 1;
+        if (pending === 0) renderAttachList();
+      };
+      reader.onerror = function() {
+        pending -= 1;
+        if (pending === 0) renderAttachList();
+      };
+      reader.readAsDataURL(file);
+    });
+    event.target.value = "";
+  }
+
+  function previewAttach(index) {
+    const currentCategory = getCurrentAttachCategory();
+    const file = currentCategory && currentCategory.files ? currentCategory.files[index] : null;
+    if (!file || !file.dataUrl) return;
+    window.open(file.dataUrl, "_blank");
+  }
+
+  function drawPseudoQr(canvasId, text) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const size = 18;
+    const cell = Math.max(3, Math.floor(Math.min(canvas.width, canvas.height) / size));
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    let seed = 0;
+    String(text || "device").split("").forEach(function(char) { seed = (seed * 31 + char.charCodeAt(0)) >>> 0; });
+    if (!seed) seed = 1024;
+    function next() {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    }
+    function drawFinder(x, y) {
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(x, y, cell * 4, cell * 4);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x + cell, y + cell, cell * 2, cell * 2);
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(x + cell * 1.5, y + cell * 1.5, cell, cell);
+    }
+    drawFinder(0, 0);
+    drawFinder((size - 4) * cell, 0);
+    drawFinder(0, (size - 4) * cell);
+    ctx.fillStyle = "#1f2937";
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        const inFinder = (row < 4 && col < 4) || (row < 4 && col >= size - 4) || (row >= size - 4 && col < 4);
+        if (inFinder) continue;
+        if (next() > 0.56) ctx.fillRect(col * cell, row * cell, cell - 1, cell - 1);
+      }
+    }
+  }
+
+  ["fType","fName","fCode"].forEach(function(id) {
+    document.getElementById(id).addEventListener("input", syncHead);
+    document.getElementById(id).addEventListener("change", syncHead);
+  });
+
+  editingId = parseInt(getQueryParam("id"), 10) || null;
+  renderTypeOptions("矿用运输设备");
+  if (editingId) {
+    const device = loadDevices().find(function(item) { return item.id === editingId; });
+    if (device) {
+      document.title = "编辑设备";
+      document.querySelector(".breadcrumb").innerHTML = '设备管理 <span>›</span> 设备档案 <span>›</span> 编辑设备';
+      document.getElementById("submitBtn").textContent = "保存";
+      fillForm(device);
+    }
+  } else {
+    devicePhotoDraft = { photoList: [], coverIndex: 0 };
+    renderDeviceCoverPreview();
+    syncHead();
+  }
+
+  renderAttachList();
+</script>
+</body>
+</html>

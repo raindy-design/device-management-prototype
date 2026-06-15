@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设备类型管理</title>
+<style>
+  :root {
+    --bg: #eeeef0;
+    --surface: #ffffff;
+    --line: #e7e8eb;
+    --border: #dcdde1;
+    --text: #242424;
+    --muted: #6f7686;
+    --primary: #165dff;
+    --primary-soft: #eff4ff;
+    --navy: #003c8d;
+    --success: #1cd21c;
+    --warn: #ff832e;
+    --radius: 4px;
+    --sidebar-width: 220px;
+    --topbar-height: 72px;
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "SourceHanSansCN-Regular", "Helvetica Neue", "Helvetica", "DIN-Medium", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  button, input, select, textarea { font: inherit; }
+
+  .app-shell { height: 100vh; overflow: hidden; }
+
+  .system-topbar {
+    height: var(--topbar-height);
+    background: var(--navy);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px 0 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 255px;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    background: #fff;
+    color: #1f3b71;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 32px;
+    text-align: center;
+  }
+
+  .brand-name { font-size: 16px; font-weight: 700; }
+
+  .top-nav {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    height: 100%;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .top-nav-item {
+    min-width: 100px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: rgba(255,255,255,0.92);
+  }
+
+  .top-nav-item.active { background: var(--primary); font-weight: 600; }
+
+  .topbar-actions {
+    min-width: 220px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #dde9ff, #f7fbff);
+    border: 1px solid rgba(255,255,255,0.55);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
+    height: calc(100vh - var(--topbar-height));
+    overflow: hidden;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: var(--topbar-height);
+    bottom: 0;
+    width: var(--sidebar-width);
+    background: #f7fbfe;
+    border-right: 1px solid var(--border);
+    padding: 10px 0 24px;
+    overflow: auto;
+    z-index: 5;
+  }
+
+  .menu-item,
+  .submenu-item {
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px 0 16px;
+    color: #606266;
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .menu-item-left,
+  .submenu-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .submenu-item:not(.submenu-child) .submenu-item-left::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border: 1px solid #606266;
+    border-radius: 2px;
+    background:
+      linear-gradient(#606266,#606266) 2px 3px/6px 1px no-repeat,
+      linear-gradient(#606266,#606266) 2px 6px/6px 1px no-repeat;
+    flex: none;
+    opacity: .9;
+  }
+
+  .menu-icon {
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid #8a97a9;
+    border-radius: 50%;
+    position: relative;
+  }
+
+  .menu-icon::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: #8a97a9;
+    opacity: 0.35;
+  }
+
+  .submenu-item { padding-left: 32px; position: relative; }
+
+  .submenu-item.active {
+    color: var(--primary);
+    background: #edf3ff;
+    }
+
+  .submenu-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--primary);
+  }
+
+  .submenu-child { padding-left: 50px; font-size: 12px; color: #6b7280; }
+
+  .submenu-child.active { color: var(--primary); background: #f5f8ff; }
+
+  .submenu-grandchild { padding-left: 68px; font-size: 12px; color: #6b7280; }
+
+  .submenu-grandchild.active { color: var(--primary); background: #f5f8ff; }
+
+  .main { grid-column: 2; padding: 24px; height: calc(100vh - var(--topbar-height)); overflow: auto; }
+  .breadcrumb {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 12px 2px;
+  }
+  .breadcrumb span { color: #c0c4cc; margin: 0 6px; }
+
+  .panel {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  .filter-panel {
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .filter-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .filter-label {
+    color: #606266;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .field-control,
+  .field-control-sm {
+    height: 32px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    background: #fff;
+    color: #606266;
+    outline: none;
+    padding: 0 12px;
+  }
+
+  .field-control { width: 240px; }
+  .field-control-sm { width: 180px; }
+
+  .btn {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover { background: #3975ff; border-color: #3975ff; }
+  .btn-default { background: #fff; border-color: var(--border); color: #424a57; }
+  .btn.btn-default { padding-left: 12px; padding-right: 12px; }
+  .btn-default:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+  .btn-link { border: none; background: transparent; color: var(--primary); padding: 0; height: auto; }
+  .btn-link.danger { color: #f04438; }
+
+  .content-panel { overflow: hidden; }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px 0;
+  }
+
+  .class-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .class-tab {
+    min-width: 104px;
+    height: 32px;
+    padding: 0 16px;
+    border: 1px solid #dcdfe6;
+    background: #fff;
+    color: #606266;
+    cursor: pointer;
+    margin-left: -1px;
+  }
+
+  .class-tab:first-child { margin-left: 0; border-radius: 4px 0 0 4px; }
+  .class-tab:last-child { border-radius: 0 4px 4px 0; }
+  .class-tab.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
+
+  .table-wrap {
+    margin-top: 14px;
+    border-top: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+
+  thead th {
+    height: 42px;
+    padding: 0 10px;
+    text-align: center;
+    background: #fafafa;
+    color: #606266;
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--line);
+  }
+
+  tbody td {
+    height: 48px;
+    padding: 0 12px;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+    color: #303133;
+    vertical-align: middle;
+  }
+
+  tbody tr:hover td { background: #fafcff; }
+
+  .major-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 2px;
+    font-size: 11px;
+    border: 1px solid transparent;
+  }
+
+  .major-tag.jd { background: #eef7ff; color: #1668dc; border-color: #b7d7ff; }
+  .major-tag.dq { background: #f6f4ff; color: #722ed1; border-color: #d3adf7; }
+  .major-tag.ts { background: #fff7e8; color: #d46b08; border-color: #ffd591; }
+
+  .muted { color: var(--muted); }
+
+  .pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    color: #606266;
+    font-size: 13px;
+    border-top: 1px solid var(--line);
+  }
+
+  .pagination-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .pagination-pages,
+  .pagination-jump {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .page-size {
+    width: 92px;
+    height: 28px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+  }
+
+  .pager-btn,
+  .pager-num {
+    min-width: 30px;
+    height: 28px;
+    border: 1px solid #dcdfe6;
+    background: #fff;
+    color: #4b5a70;
+    border-radius: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pager-num.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  .pager-btn:disabled {
+    color: #b6bfcb;
+    background: #f7f8fa;
+  }
+
+  .page-jump {
+    width: 52px;
+    height: 28px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    text-align: center;
+  }
+
+  .empty-state {
+    padding: 72px 20px;
+    text-align: center;
+    color: #8e9aae;
+    display: none;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    width: 720px;
+    max-width: calc(100vw - 40px);
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(13, 42, 84, 0.24);
+  }
+
+  .modal-header {
+    height: 52px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #e7edf5;
+  }
+
+  .modal-title { font-size: 16px; font-weight: 600; }
+  .modal-close {
+    border: none;
+    background: transparent;
+    color: #7d8aa0;
+    font-size: 24px;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  .modal-body { padding: 18px 24px; }
+  .modal-footer {
+    padding: 14px 16px;
+    border-top: 1px solid #e7edf5;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .form-grid { display: grid; gap: 16px; }
+  .form-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: start; }
+  .form-row label { padding-top: 6px; text-align: right; font-size: 14px; color: #334155; }
+  .required { color: #ff4d4f; margin-right: 4px; }
+  .form-row input, .form-row select, .form-row textarea {
+    width: 100%;
+    border: 1px solid #d8e0ea;
+    border-radius: 4px;
+    color: var(--text);
+    outline: none;
+    padding: 0 12px;
+  }
+  .form-row input, .form-row select { height: 32px; }
+  .form-row textarea { min-height: 88px; resize: vertical; padding-top: 8px; padding-bottom: 8px; }
+
+  .major-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    padding: 16px 18px 0;
+  }
+
+  .major-card {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: linear-gradient(180deg, #fafcff, #ffffff);
+    padding: 14px;
+  }
+
+  .major-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .major-card-title i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    background: var(--primary);
+  }
+
+  .major-card p {
+    color: #606266;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 1400px) {
+    .main { min-width: 1180px; overflow: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="system-topbar">
+    <div class="brand-wrap">
+      <div class="brand-mark">U</div>
+      <div class="brand-name">联投赛湾磷管平台</div>
+    </div>
+    <nav class="top-nav">
+      <div class="top-nav-item">工作台</div>
+      <div class="top-nav-item">迈灵大模型</div>
+      <div class="top-nav-item">安全管理</div>
+      <div class="top-nav-item">生产管理</div><div class="top-nav-item active">设备管理</div>
+      <div class="top-nav-item">胶带管理</div>
+      <div class="top-nav-item">矿山管理</div>
+      <div class="top-nav-item">系统管理</div>
+    </nav>
+    <div class="topbar-actions">
+      <span class="avatar"></span>
+      <span>管理员</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+  <a class="menu-item" href="./设备类型管理.html"><div class="menu-item-left"><span class="menu-icon"></span><span>设备管理</span></div><span>⌄</span></a>
+  <a class="submenu-item active" id="menu-type" href="./设备类型管理.html"><div class="submenu-item-left"><span>设备类型管理</span></div></a>
+  <a class="submenu-item" id="menu-ledger-parent" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>设备台账</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-jd-ledger" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>机电设备台账</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-ts-ledger" href="./设备档案.html?ledger=ts"><div class="submenu-item-left"><span>特种设备台账</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-dq-ledger" href="./设备档案.html?ledger=dq"><div class="submenu-item-left"><span>电气设备台账</span></div></a>
+  <a class="submenu-item" id="menu-spot-parent" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-spot-scheme" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-spot-record" href="./设备检查记录.html?record=spot"><div class="submenu-item-left"><span>设备点检记录</span></div></a>
+  <a class="submenu-item" id="menu-patrol-parent" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-patrol-scheme" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-patrol-record" href="./设备检查记录.html?record=patrol"><div class="submenu-item-left"><span>设备巡检记录</span></div></a>
+  <a class="submenu-item" id="menu-maintain-parent" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养</span></div><span class="submenu-arrow">⌄</span></a>
+  <a class="submenu-item submenu-child" id="menu-maintain-scheme" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-maintain-record" href="./设备检查记录.html?record=maintain"><div class="submenu-item-left"><span>设备保养记录</span></div></a>
+  <a class="submenu-item" id="menu-repair" href="./设备维修记录.html"><div class="submenu-item-left"><span>设备维修记录</span></div></a>
+  <a class="submenu-item" id="menu-scrap" href="./设备功能占位.html?page=设备报废记录"><div class="submenu-item-left"><span>设备报废记录</span></div></a>
+</aside>
+
+    <main class="main">
+      <div class="breadcrumb">设备管理 <span>›</span> 设备类型</div>
+
+      <section class="panel filter-panel">
+        <div class="panel-title">查询条件</div>
+        <div class="filter-row">
+          <div class="filter-field">
+            <span class="filter-label">类型名称</span>
+            <input class="field-control" type="text" id="searchInput" placeholder="请输入设备类型名称">
+          </div>
+          <button class="btn btn-primary" onclick="renderTable()">查询</button>
+          <button class="btn btn-default" onclick="resetFilters()">重置</button>
+        </div>
+      </section>
+
+      <section class="panel content-panel">
+        <div class="major-cards">
+          <div class="major-card">
+            <div class="major-card-title"><i style="background:#1668dc;"></i><span>机电设备</span></div>
+            <p>由机械部分与电气部分组成，实现提升、运输、排水、通风、采掘、支护等特定功能的井下设备。</p>
+          </div>
+          <div class="major-card">
+            <div class="major-card-title"><i style="background:#722ed1;"></i><span>电气设备</span></div>
+            <p>利用电能实现驱动、测量、控制、转换等功能的设备，包含电动机、传感器、开关、变频器、变压器等。</p>
+          </div>
+          <div class="major-card">
+            <div class="major-card-title"><i style="background:#d46b08;"></i><span>特种设备</span></div>
+            <p>对人身和财产安全有较大危险性的设备，主要包括锅炉、压力容器、气瓶、压力管道、电梯、起重机械等。</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="class-tabs">
+            <button class="class-tab active" data-major="all" onclick="setMajorTab('all')">全部类型</button>
+            <button class="class-tab" data-major="机电设备" onclick="setMajorTab('机电设备')">机电设备</button>
+            <button class="class-tab" data-major="电气设备" onclick="setMajorTab('电气设备')">电气设备</button>
+            <button class="class-tab" data-major="特种设备" onclick="setMajorTab('特种设备')">特种设备</button>
+          </div>
+          <button class="btn btn-primary" onclick="openAddModal()">新增设备类型</button>
+        </div>
+
+        <div class="table-wrap">
+          <table id="typeTable">
+            <thead>
+              <tr>
+                <th style="width:6%;">序号</th>
+                <th style="width:24%;">设备类型名称</th>
+                <th style="width:18%;">所属大类</th>
+                <th style="width:16%;">关联设备数</th>
+                <th style="width:24%;">说明</th>
+                <th style="width:12%;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState">暂无设备类型数据</div>
+        </div>
+
+        <div class="pagination">
+          <span id="pageInfo">共 0 条</span>
+          <div class="pagination-right">
+            <select class="page-size">
+              <option>10条/页</option>
+            </select>
+            <div class="pagination-pages">
+              <button class="pager-btn" id="prevBtn" onclick="prevPage()">‹</button>
+              <span class="pager-num active" id="currentPageBtn">1</span>
+              <button class="pager-btn" id="nextBtn" onclick="nextPage()">›</button>
+            </div>
+            <div class="pagination-jump">
+              <span>前往</span>
+              <input class="page-jump" id="pageJump" value="1">
+              <span>页</span>
+              <button class="btn btn-default" style="height: 28px; padding: 0 12px;" onclick="jumpToPage()">确定</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="typeModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">新增设备类型</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row">
+          <label><span class="required">*</span>所属大类</label>
+          <select id="fMajor">
+            <option value="">请选择所属大类</option>
+            <option value="机电设备">机电设备</option>
+            <option value="电气设备">电气设备</option>
+            <option value="特种设备">特种设备</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label><span class="required">*</span>设备类型</label>
+          <input type="text" id="fName" placeholder="请输入设备类型名称">
+        </div>
+        <div class="form-row">
+          <label>说明</label>
+          <textarea id="fDesc" placeholder="请输入类型说明"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveType()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TYPE_STORAGE_KEY = "device_type_records_v1";
+  const initialTypes = [
+    { id: 1, name: "采掘设备", major: "机电设备", code: "JD-001", builtin: true, status: "启用", count: 18, desc: "井下采掘作业相关设备" },
+    { id: 2, name: "装载设备", major: "机电设备", code: "JD-002", builtin: true, status: "启用", count: 12, desc: "矿石或物料装载作业设备" },
+    { id: 3, name: "提升设备", major: "机电设备", code: "JD-003", builtin: true, status: "启用", count: 9, desc: "竖井、斜井提升系统设备" },
+    { id: 4, name: "矿用运输设备", major: "机电设备", code: "JD-004", builtin: true, status: "启用", count: 16, desc: "井下及地面矿用运输设备" },
+
+    { id: 5, name: "供电设备", major: "电气设备", code: "DQ-001", builtin: true, status: "启用", count: 3, desc: "变压器、配电柜、发电机等供电类设备" },
+    { id: 6, name: "压风设备", major: "电气设备", code: "DQ-002", builtin: true, status: "启用", count: 2, desc: "空气压缩机、储气罐等压风系统设备" },
+    { id: 7, name: "通风设备", major: "电气设备", code: "DQ-003", builtin: true, status: "启用", count: 3, desc: "主通风机、辅助通风机、局部通风机等设备" },
+    { id: 8, name: "排水设备", major: "电气设备", code: "DQ-004", builtin: true, status: "启用", count: 1, desc: "矿井排水系统相关设备" },
+    { id: 9, name: "充填设备", major: "电气设备", code: "DQ-005", builtin: true, status: "启用", count: 0, desc: "矿山充填系统相关设备" },
+    { id: 10, name: "环境因素监测设备", major: "电气设备", code: "DQ-006", builtin: true, status: "启用", count: 0, desc: "环境因素监测与监控相关设备" },
+    { id: 11, name: "人员定位", major: "电气设备", code: "DQ-007", builtin: true, status: "启用", count: 0, desc: "人员定位系统相关设备" },
+    { id: 12, name: "通信联络", major: "电气设备", code: "DQ-008", builtin: true, status: "启用", count: 0, desc: "通信联络系统相关设备" },
+
+    { id: 13, name: "锅炉", major: "特种设备", code: "TS-001", builtin: true, status: "启用", count: 2, desc: "承压蒸汽或热水锅炉设备" },
+    { id: 14, name: "压力容器", major: "特种设备", code: "TS-002", builtin: true, status: "启用", count: 8, desc: "含固定式压力容器等" },
+    { id: 15, name: "气瓶", major: "特种设备", code: "TS-003", builtin: true, status: "启用", count: 56, desc: "工业气瓶及周转气瓶" },
+    { id: 16, name: "压力管道", major: "特种设备", code: "TS-004", builtin: true, status: "启用", count: 6, desc: "输送承压介质的管道系统" },
+    { id: 17, name: "电梯", major: "特种设备", code: "TS-005", builtin: true, status: "启用", count: 1, desc: "载人或载货电梯设备" },
+    { id: 18, name: "起重机械", major: "特种设备", code: "TS-006", builtin: true, status: "启用", count: 5, desc: "桥式、门式、悬臂等起重设备" },
+    { id: 19, name: "客运索道", major: "特种设备", code: "TS-007", builtin: true, status: "启用", count: 1, desc: "客运索道相关设备" },
+    { id: 20, name: "大型游乐设施", major: "特种设备", code: "TS-008", builtin: true, status: "启用", count: 1, desc: "大型游乐设施相关设备" },
+    { id: 21, name: "厂内专用机动车辆", major: "特种设备", code: "TS-009", builtin: true, status: "启用", count: 4, desc: "叉车、搬运车等厂内车辆" }
+  ];
+
+  const LEGACY_ELECTRICAL_TYPE_NAMES = ["电动机", "传感器", "开关设备", "变频器", "变压器", "配电柜", "电缆线路", "控制保护装置"];
+
+  function normalizeTypes(data) {
+    const source = Array.isArray(data) ? data.slice() : [];
+    const preserved = source.filter(function(item) {
+      return !item.builtin || !(item.major === "电气设备" && LEGACY_ELECTRICAL_TYPE_NAMES.includes(item.name));
+    });
+    const existingMap = new Map(source.map(function(item) {
+      return [item.major + "|" + item.name, item];
+    }));
+
+    const builtinSeeds = initialTypes.map(function(seed) {
+      const matched = existingMap.get(seed.major + "|" + seed.name);
+      return matched ? { ...seed, ...matched, id: matched.id, builtin: true, code: seed.code } : { ...seed };
+    });
+
+    const customOnly = preserved.filter(function(item) { return !item.builtin; });
+    const builtinOnly = preserved.filter(function(item) {
+      return item.builtin && !builtinSeeds.some(function(seed) {
+        return seed.major === item.major && seed.name === item.name;
+      });
+    });
+
+    return builtinSeeds.concat(builtinOnly, customOnly);
+  }
+
+  function loadTypes() {
+    const raw = localStorage.getItem(TYPE_STORAGE_KEY);
+    if (!raw) {
+      const normalized = normalizeTypes(initialTypes);
+      localStorage.setItem(TYPE_STORAGE_KEY, JSON.stringify(normalized));
+      return normalized;
+    }
+    try {
+      const normalized = normalizeTypes(JSON.parse(raw));
+      localStorage.setItem(TYPE_STORAGE_KEY, JSON.stringify(normalized));
+      return normalized;
+    } catch (error) {
+      const normalized = normalizeTypes(initialTypes);
+      localStorage.setItem(TYPE_STORAGE_KEY, JSON.stringify(normalized));
+      return normalized;
+    }
+  }
+
+  function saveTypes() {
+    localStorage.setItem(TYPE_STORAGE_KEY, JSON.stringify(types));
+  }
+
+  let types = loadTypes();
+  let currentPage = 1;
+  const pageSize = 10;
+  let activeMajorTab = "all";
+  let editingId = null;
+
+  function getMajorClassName(major) {
+    if (major === "机电设备") return "jd";
+    if (major === "电气设备") return "dq";
+    return "ts";
+  }
+
+  function getCodePrefix(major) {
+    if (major === "机电设备") return "JD";
+    if (major === "电气设备") return "DQ";
+    return "TS";
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getFilteredTypes() {
+    const search = document.getElementById("searchInput").value.toLowerCase().trim();
+
+    return types.filter(function(item) {
+      if (activeMajorTab !== "all" && item.major !== activeMajorTab) return false;
+      if (search && ![item.name, item.major, item.desc].join(" ").toLowerCase().includes(search)) return false;
+      return true;
+    }).sort(function(a, b) {
+      if (a.major !== b.major) return a.major.localeCompare(b.major, "zh-CN");
+      return a.code.localeCompare(b.code, "zh-CN");
+    });
+  }
+
+  function getTotalPages(total) {
+    return Math.max(1, Math.ceil(total / pageSize));
+  }
+
+  function syncTabs() {
+    document.querySelectorAll(".class-tab").forEach(function(tab) {
+      tab.classList.toggle("active", tab.dataset.major === activeMajorTab);
+    });
+  }
+
+  function renderTable() {
+    const filtered = getFilteredTypes();
+    const totalPages = getTotalPages(filtered.length);
+    if (currentPage < 1) currentPage = 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    const start = (currentPage - 1) * pageSize;
+    const pageData = filtered.slice(start, start + pageSize);
+    const tbody = document.getElementById("tableBody");
+    const empty = document.getElementById("emptyState");
+    const table = document.getElementById("typeTable");
+
+    syncTabs();
+
+    if (!pageData.length) {
+      tbody.innerHTML = "";
+      table.style.display = filtered.length === 0 ? "none" : "table";
+      empty.style.display = filtered.length === 0 ? "block" : "none";
+    } else {
+      empty.style.display = "none";
+      table.style.display = "table";
+      tbody.innerHTML = pageData.map(function(item, index) {
+        const majorClass = getMajorClassName(item.major);
+        return `
+          <tr>
+            <td>${start + index + 1}</td>
+            <td>${escapeHtml(item.name)}</td>
+            <td><span class="major-tag ${majorClass}">${escapeHtml(item.major)}</span></td>
+            <td>${item.count}</td>
+            <td class="muted">${escapeHtml(item.desc || "-")}</td>
+            <td>
+              <button class="btn-link" onclick="openEditModal(${item.id})">编辑</button>
+              ${item.builtin ? "" : '<span style="color:#dcdfe6;margin:0 6px;">|</span><button class="btn-link danger" onclick="deleteType(' + item.id + ')">删除</button>'}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("pageInfo").textContent = "共 " + filtered.length + " 条";
+    document.getElementById("currentPageBtn").textContent = currentPage;
+    document.getElementById("pageJump").value = currentPage;
+    document.getElementById("prevBtn").disabled = currentPage <= 1;
+    document.getElementById("nextBtn").disabled = currentPage >= totalPages;
+  }
+
+  function setMajorTab(major) {
+    activeMajorTab = major;
+    currentPage = 1;
+    renderTable();
+  }
+
+  function resetFilters() {
+    document.getElementById("searchInput").value = "";
+    activeMajorTab = "all";
+    currentPage = 1;
+    renderTable();
+  }
+
+  function prevPage() {
+    currentPage = Math.max(1, currentPage - 1);
+    renderTable();
+  }
+
+  function nextPage() {
+    currentPage = Math.min(getTotalPages(getFilteredTypes().length), currentPage + 1);
+    renderTable();
+  }
+
+  function jumpToPage() {
+    const totalPages = getTotalPages(getFilteredTypes().length);
+    const page = parseInt(document.getElementById("pageJump").value, 10);
+    if (!Number.isNaN(page)) {
+      currentPage = Math.min(Math.max(page, 1), totalPages);
+      renderTable();
+    }
+  }
+
+  function openAddModal() {
+    editingId = null;
+    document.getElementById("modalTitle").textContent = "新增设备类型";
+    document.getElementById("fMajor").value = "";
+    document.getElementById("fName").value = "";
+    document.getElementById("fDesc").value = "";
+    document.getElementById("typeModal").classList.add("active");
+  }
+
+  function openEditModal(id) {
+    const item = types.find(function(row) { return row.id === id; });
+    if (!item) return;
+    editingId = id;
+    document.getElementById("modalTitle").textContent = "编辑设备类型";
+    document.getElementById("fMajor").value = item.major;
+    document.getElementById("fName").value = item.name;
+    document.getElementById("fDesc").value = item.desc || "";
+    document.getElementById("typeModal").classList.add("active");
+  }
+
+  function closeModal() {
+    document.getElementById("typeModal").classList.remove("active");
+    editingId = null;
+  }
+
+  function generateCode(major) {
+    const prefix = getCodePrefix(major);
+    const current = types.filter(function(item) { return item.major === major; }).length + 1;
+    return prefix + "-" + String(current).padStart(3, "0");
+  }
+
+  function saveType() {
+    const major = document.getElementById("fMajor").value;
+    const name = document.getElementById("fName").value.trim();
+    const desc = document.getElementById("fDesc").value.trim();
+
+    if (!name || !major) {
+      alert("请填写必填项：所属大类、设备类型");
+      return;
+    }
+
+    if (editingId) {
+      const index = types.findIndex(function(item) { return item.id === editingId; });
+      if (index !== -1) {
+        types[index] = { ...types[index], name: name, major: major, desc: desc };
+      }
+    } else {
+      const maxId = types.length ? Math.max.apply(null, types.map(function(item) { return item.id; })) : 0;
+      types.unshift({
+        id: maxId + 1,
+        name: name,
+        major: major,
+        code: generateCode(major),
+        builtin: false,
+        status: "启用",
+        count: 0,
+        desc: desc
+      });
+    }
+
+    saveTypes();
+    closeModal();
+    currentPage = 1;
+    renderTable();
+  }
+
+  function deleteType(id) {
+    if (!confirm("确定删除该设备类型？")) return;
+    types = types.filter(function(item) { return item.id !== id; });
+    saveTypes();
+    renderTable();
+  }
+
+  document.getElementById("typeModal").addEventListener("click", function(event) {
+    if (event.target === this) closeModal();
+  });
+
+  document.getElementById("searchInput").addEventListener("input", function() {
+    currentPage = 1;
+    renderTable();
+  });
+
+  document.getElementById("pageJump").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") jumpToPage();
+  });
+
+  renderTable();
+</script>
+</body>
+</html>

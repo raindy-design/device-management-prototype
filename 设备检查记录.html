@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设备点检记录</title>
+<style>
+  :root {
+    --bg:#eef2f6; --surface:#fff; --surface-soft:#f8fbff; --line:#e1e6ee; --line-soft:#f0f3f7; --border:#dcdde1;
+    --text:#303133; --muted:#909399; --subtle:#b0b7c3;
+    --primary:#2f54eb; --primary-deep:#1d39c4; --primary-soft:#eef3ff; --primary-hover:#4466f0;
+    --navy:#1f3b71; --danger:#f04438; --danger-soft:#fff1f0; --danger-border:#ffc5c2;
+    --warn:#f79009; --warn-soft:#fff7e8;
+    --success:#12b76a; --success-soft:#ecfdf3;
+    --sidebar-width:220px; --topbar-height:72px;
+    --shadow:0 2px 12px rgba(0,0,0,.06); --shadow-lg:0 18px 50px rgba(13,42,84,.15);
+    --radius-xs:2px; --radius-sm:4px; --radius-md:6px; --radius-lg:10px; --radius-xl:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"PingFang SC","SourceHanSansCN-Regular","Helvetica Neue","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+  button,input,select,textarea{font:inherit;letter-spacing:normal;}
+  ::placeholder{color:var(--subtle);}
+  .app-shell{height:100vh;width:100%;overflow:hidden;}
+  .system-topbar{height:var(--topbar-height);background:linear-gradient(135deg,#1a3a6e,#1f3b71);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px 0 16px;box-shadow:0 2px 12px rgba(10,37,84,.22);position:relative;z-index:10;}
+  .brand-wrap{display:flex;align-items:center;gap:12px;min-width:255px;}
+  .brand-mark{width:34px;height:34px;border-radius:var(--radius-sm);background:#fff;color:#1f3b71;font-size:18px;font-weight:700;line-height:34px;text-align:center;}
+  .brand-name{font-size:16px;font-weight:700;letter-spacing:.5px;}
+  .top-nav{display:flex;align-items:stretch;gap:2px;height:100%;flex:1;justify-content:center;min-width:0;}
+  .top-nav-item{min-width:92px;padding:0 18px;display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(255,255,255,.88);transition:background .2s;}
+  .top-nav-item.active{background:var(--primary);font-weight:600;box-shadow:inset 0 -3px rgba(255,255,255,.2);}
+  .topbar-actions{min-width:220px;display:flex;justify-content:flex-end;align-items:center;gap:14px;font-size:12px;}
+  .avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#dde9ff,#f7fbff);border:2px solid rgba(255,255,255,.45);}
+  .layout{display:grid;grid-template-columns:var(--sidebar-width) minmax(0,1fr);height:calc(100vh - var(--topbar-height));overflow:hidden;}
+  .sidebar{position:fixed;left:0;top:var(--topbar-height);bottom:0;width:var(--sidebar-width);background:#f7fbfe;border-right:1px solid var(--line);padding:12px 0 24px;overflow:auto;z-index:5;}
+  .menu-item,.submenu-item{min-height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 16px;color:#5a6070;font-size:13px;text-decoration:none;transition:all .15s ease;border-radius:0 4px 4px 0;margin-right:8px;}
+  .menu-item-left,.submenu-item-left{display:flex;align-items:center;gap:10px;}
+  .submenu-item:not(.submenu-child) .submenu-item-left::before{
+    content:"";width:13px;height:13px;border:1.5px solid #909399;border-radius:2.5px;
+    background:linear-gradient(#909399,#909399) 2.5px 3.5px/6.5px 1.5px no-repeat,
+      linear-gradient(#909399,#909399) 2.5px 7px/6.5px 1.5px no-repeat;
+    flex:none;opacity:.85;
+  }
+  .menu-icon{width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;position:relative;color:#909399;flex:none;}
+  .menu-icon::before{content:"⌂";font-size:14px;line-height:1;}
+  .submenu-item{padding-left:32px;position:relative;text-decoration:none;}
+  .submenu-item.active{color:var(--primary);background:linear-gradient(90deg,var(--primary-soft),transparent);font-weight:500;}
+  .submenu-item.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--primary),var(--primary-deep));border-radius:0 3px 3px 0;}
+  .submenu-child{padding-left:50px;font-size:12.5px;color:#8a94a6;}
+  .submenu-child.active{color:var(--primary);background:#f5f8ff;font-weight:500;}
+  .submenu-arrow{font-size:11px;color:#a4afbe;flex:none;}
+  .main{grid-column:2;padding:20px 24px;min-width:0;height:calc(100vh - var(--topbar-height));overflow:auto;}
+  .breadcrumb{color:var(--muted);font-size:13px;margin:0 0 14px 2px;letter-spacing:.3px;}
+  .breadcrumb span{color:#c8cdd6;margin:0 7px;}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow);transition:box-shadow .2s ease;}
+  .panel:hover{box-shadow:0 4px 16px rgba(0,0,0,.08);}
+  .filter-panel{padding:18px 20px;margin-bottom:16px;}
+  .panel-title{font-size:14.5px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .filter-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .filter-field{display:flex;align-items:center;gap:10px;}
+  .filter-label{color:var(--muted);font-size:13px;white-space:nowrap;font-weight:500;}
+  .field-control,.field-control-sm,.textarea-control{border:1px solid var(--border);border-radius:var(--radius-sm);background:#fff;color:var(--text);outline:none;padding:0 12px;transition:border-color .2s,box-shadow .2s;}
+  .field-control:focus,.field-control-sm:focus,.textarea-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
+  .field-control,.field-control-sm{height:34px;}
+  .field-control{width:200px;}
+  .field-control-sm{width:160px;}
+  .btn{height:32px;padding:0 14px;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-weight:500;transition:all .2s ease;overflow:hidden;}
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover);box-shadow:0 4px 12px rgba(47,84,235,.3);}
+  .btn-default{background:#fff;border-color:var(--border);color:var(--text);}
+  .btn.btn-default{padding-left:12px;padding-right:12px;}
+  .btn-default:hover{color:var(--primary);border-color:var(--primary);background:var(--primary-soft);}
+  .toolbar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 0;}
+  .toolbar-left{display:flex;align-items:center;gap:10px;}
+  .toolbar-right{display:flex;align-items:center;justify-content:flex-end;gap:10px;color:var(--muted);font-size:13px;font-weight:500;}
+  .table-wrap{margin-top:14px;border-top:1px solid var(--line);overflow-x:auto;overflow-y:hidden;}
+  table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:980px;}
+  thead th{height:46px;padding:0 12px;text-align:center;background:linear-gradient(180deg,#f8f9fc,#f4f5f9);color:#5a6070;font-size:13px;font-weight:600;border-bottom:2px solid var(--line);letter-spacing:.3px;}
+  tbody td{height:50px;padding:0 12px;text-align:center;color:var(--text);border-bottom:1px solid var(--line-soft);transition:background .15s ease;}
+  tbody tr:hover td{background:var(--primary-soft);}
+  /* Tab 页签 */
+  .filter-tabs{display:flex;gap:0;border-bottom:2px solid var(--line);margin-bottom:16px;}
+  .filter-tab{padding:8px 20px;font-size:13.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s;font-weight:500;white-space:nowrap;}
+  .filter-tab:hover{color:var(--primary);}
+  .filter-tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600;}
+  .tab-pane{display:none;}
+  .tab-pane.active{display:block;}
+
+  /* 状态标签 - 参考设备台账 status-pill 样式 */
+  .status-tag {
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:72px;height:26px;padding:0 12px;border-radius:999px;
+    font-size:12px;font-weight:600;letter-spacing:.3px;border:1px solid transparent;
+  }
+  .status-tag.completed { background:#f6ffed; color:#389e0d; border-color:#b7eb8f; }
+  .status-tag.overdue { background:#fff1f0; color:#cf1322; border-color:#ffccc7; }
+  .status-tag.pending { background:#eef4ff; color:#2f54eb; border-color:#adc6ff; }
+
+  /* 方案列 */
+  .scheme-link{color:var(--primary);font-weight:500;text-decoration:none;font-size:13px;}
+  .scheme-link:hover{text-decoration:underline;}
+
+  /* 日期选择器 */
+  input[type="date"]{height:34px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#fff;color:var(--text);outline:none;padding:0 10px;font-size:13px;transition:border-color .2s,box-shadow .2s;}
+  input[type="date"]:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
+  .table-link{color:var(--primary);text-decoration:none;margin:0 6px;font-size:13px;font-weight:500;transition:opacity .15s;}
+  .table-link:hover{opacity:.75;text-decoration:underline;}
+  /* 设备列：单行斜杠分隔 */
+  .device-cell{text-align:left!important;padding-left:14px!important;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pagination{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;color:var(--muted);font-size:13px;border-top:1px solid var(--line-soft);background:#fafbfc;}
+  .pagination-right{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;}
+  .page-size{width:92px;height:28px;border:1px solid #dcdde6;border-radius:var(--radius-xs);}
+  .pager-btn,.pager-num{min-width:30px;height:28px;border:1px solid #dcdfe6;background:#fff;color:#4b5a70;border-radius:var(--radius-xs);display:inline-flex;align-items:center;justify-content:center;}
+  .pager-num.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .pager-btn:disabled{color:#b6bfcb;background:#f7f8fa;}
+  .page-jump{width:52px;height:28px;border:1px solid #dcdfe6;border-radius:var(--radius-xs);text-align:center;}
+
+  /* ===== 弹窗 ===== */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,20,40,.5);backdrop-filter:saturate(1.2) blur(4px);z-index:9999;}
+  .modal-overlay.active{display:flex !important;align-items:center;justify-content:center;}
+  .modal{width:900px;max-width:calc(100vw - 48px);background:#fff;border-radius:var(--radius-xl);box-shadow:var(--shadow-lg);overflow:hidden;animation:modalIn .25s ease-out;}
+  .modal-header{height:56px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fafbfc,#fff);}
+  .modal-title{font-size:16.5px;font-weight:700;color:var(--text);letter-spacing:.3px;}
+  .modal-close{border:none;background:transparent;font-size:26px;color:var(--subtle);cursor:pointer;line-height:1;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+  .modal-close:hover{color:var(--danger);background:var(--danger-soft);}
+  .modal-body{padding:24px 28px;display:grid;gap:20px;max-height:calc(100vh - 180px);overflow:auto;}
+  .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;}
+  .form-row{display:block;}
+  .form-row.full{grid-column:1 / -1;}
+  .form-row label{display:block;color:var(--muted);margin-bottom:8px;font-size:13.5px;font-weight:500;}
+  .form-row .field-control,.form-row .field-control-sm,.form-row .textarea-control{width:100%;}
+  .required{color:var(--danger);margin-right:4px;font-weight:700;}
+  .modal-footer{padding:16px 22px;border-top:1px solid var(--line-soft);display:flex;justify-content:flex-end;gap:12px;background:#fafbfc;}
+
+  /* 设备三级联动选择 */
+  .picker-trigger{padding:16px 18px;border:1px dashed #d9e2f2;border-radius:12px;background:linear-gradient(180deg,#fbfcff 0%,#f7f9ff 100%);}
+  .picker-trigger-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;}
+  .picker-summary{min-height:24px;color:#606266;font-size:14px;line-height:1.7;}
+  .picker-placeholder{color:#b0b8c4;}
+  .picker-count{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;border-radius:999px;background:#3d5afe;color:#fff;font-size:13px;font-weight:700;margin-left:8px;box-shadow:0 8px 18px rgba(61,90,254,.22);}
+  .picker-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .picker-tag{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:13px;background:#f4f6fb;border:1px solid #e4e9f2;color:#606266;font-size:12px;}
+  .device-config-list{display:grid;gap:12px;}
+  .device-config-card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;}
+  .device-config-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;}
+  .device-badge{font-size:13px;color:var(--primary-deep);font-weight:600;}
+  .device-manager{font-size:12px;color:var(--muted);}
+  .device-config-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:14px 20px;}
+  .scheme-link-box{padding:12px 16px;background:#f8f9fc;border:1px solid var(--line);border-radius:var(--radius-sm);}
+  .scheme-inline-picker{display:grid;gap:10px;}
+  .scheme-inline-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .scheme-inline-actions{display:flex;justify-content:flex-start;}
+  .scheme-inline-select{max-width:320px;}
+  .scheme-link{color:var(--primary);text-decoration:none;font-size:13px;}
+  .scheme-link:hover{text-decoration:underline;}
+  .picker-list{height:376px;border:1px solid #e4e7ed;border-radius:4px;overflow:auto;background:#fff;}
+  .picker-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .picker-list-head,.picker-list-row{display:grid;grid-template-columns:68px 1.2fr 1fr 1fr 1fr;align-items:center;}
+  .picker-list-head{position:sticky;top:0;z-index:1;height:40px;background:#fff;color:#606266;font-size:13px;font-weight:600;border-bottom:1px solid #e4e7ed;}
+  .picker-list-row{min-height:48px;color:#303133;font-size:13px;background:#fff;border-bottom:1px solid #edf2f7;}
+  .picker-list-row:last-child{border-bottom:none;}
+  .picker-list-row:hover{background:#fafcff;}
+  .scheme-view-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;}
+  .scheme-view-item{display:grid;gap:5px;min-width:0;}
+  .scheme-view-label{font-size:12.5px;color:var(--muted);}
+  .scheme-view-value{font-size:13.5px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .scheme-view-items{border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;}
+  .scheme-view-items table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;}
+  .scheme-view-items th{height:40px;background:#f8f9fc;border-bottom:1px solid var(--line);font-size:13px;color:#5a6070;}
+  .scheme-view-items td{height:auto;padding:10px 12px;text-align:left;border-bottom:1px solid var(--line-soft);font-size:13px;}
+  .scheme-view-items tr:last-child td{border-bottom:none;}
+  .scheme-placeholder{color:var(--muted);font-size:13px;}
+  .item-table tr:last-child td{border-bottom:none;}
+  .item-table input,.item-table textarea,.item-table select{width:100%;border:1px solid var(--border);border-radius:var(--radius-sm);outline:none;padding:0 10px;background:#fff;color:var(--text);transition:border-color .15s;}
+  .item-table input:focus,.item-table textarea:focus,.item-table select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
+  .item-table input,.item-table select{height:34px;}
+  .item-table textarea{min-height:40px;height:40px;padding-top:8px;padding-bottom:8px;resize:vertical;line-height:1.5;}
+  @keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(-12px);}to{opacity:1;transform:scale(1) translateY(0);}}
+  @media (max-width: 1440px){.main{padding:18px 20px;}.modal{width:min(900px,calc(100vw - 40px));}}
+  @media (max-width: 1280px){:root{--sidebar-width:200px;}.form-grid,.device-config-grid{grid-template-columns:1fr;}}
+  @media (max-width: 1080px){:root{--sidebar-width:188px;}.main{padding:14px 16px;}.modal{width:calc(100vw - 24px);}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="system-topbar">
+    <div class="brand-wrap"><div class="brand-mark">U</div><div class="brand-name">联投赛湾磷管平台</div></div>
+    <nav class="top-nav">
+      <div class="top-nav-item">工作台</div><div class="top-nav-item">迈灵大模型</div><div class="top-nav-item">安全管理</div>
+      <div class="top-nav-item">生产管理</div><div class="top-nav-item active">设备管理</div><div class="top-nav-item">胶带管理</div><div class="top-nav-item">矿山管理</div><div class="top-nav-item">系统管理</div>
+    </nav>
+    <div class="topbar-actions"><span class="avatar"></span><span>管理员</span></div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+  <a class="menu-item" href="./设备类型管理.html"><div class="menu-item-left"><span class="menu-icon"></span><span>设备管理</span></div><span>&#x2302;</span></a>
+  <a class="submenu-item" id="menu-type" href="./设备类型管理.html"><div class="submenu-item-left"><span>设备类型管理</span></div></a>
+  <a class="submenu-item" id="menu-ledger-parent" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>设备台账</span></div><span class="submenu-arrow">&#x2302;</span></a>
+  <a class="submenu-item submenu-child" id="menu-jd-ledger" href="./设备档案.html?ledger=jd"><div class="submenu-item-left"><span>机电设备台账</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-ts-ledger" href="./设备档案.html?ledger=ts"><div class="submenu-item-left"><span>特种设备台账</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-dq-ledger" href="./设备档案.html?ledger=dq"><div class="submenu-item-left"><span>电气设备台账</span></div></a>
+  <a class="submenu-item" id="menu-spot-parent" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检</span></div><span class="submenu-arrow">&#x2302;</span></a>
+  <a class="submenu-item submenu-child" id="menu-spot-scheme" href="./设备检查方案.html?scheme=spot"><div class="submenu-item-left"><span>设备点检方案</span></div></a>
+  <a class="submenu-item submenu-child active" id="menu-spot-record" href="./设备检查记录.html?record=spot"><div class="submenu-item-left"><span>设备点检记录</span></div></a>
+  <a class="submenu-item" id="menu-patrol-parent" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检</span></div><span class="submenu-arrow">&#x2302;</span></a>
+  <a class="submenu-item submenu-child" id="menu-patrol-scheme" href="./设备检查方案.html?scheme=patrol"><div class="submenu-item-left"><span>设备巡检方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-patrol-record" href="./设备检查记录.html?record=patrol"><div class="submenu-item-left"><span>设备巡检记录</span></div></a>
+  <a class="submenu-item" id="menu-maintain-parent" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养</span></div><span class="submenu-arrow">&#x2302;</span></a>
+  <a class="submenu-item submenu-child" id="menu-maintain-scheme" href="./设备检查方案.html?scheme=maintain"><div class="submenu-item-left"><span>设备保养方案</span></div></a>
+  <a class="submenu-item submenu-child" id="menu-maintain-record" href="./设备检查记录.html?record=maintain"><div class="submenu-item-left"><span>设备保养记录</span></div></a>
+  <a class="submenu-item" id="menu-repair" href="./设备维修记录.html"><div class="submenu-item-left"><span>设备维修记录</span></div></a>
+  <a class="submenu-item" id="menu-scrap" href="./设备报废记录.html"><div class="submenu-item-left"><span>设备报废记录</span></div></a>
+</aside>
+    <main class="main">
+      <div class="breadcrumb" id="breadcrumb">设备管理 <span>›</span> 设备点检 <span>›</span> 设备点检记录</div>
+
+      <!-- 查询条件 - Tab页签 -->
+      <section class="panel filter-panel">
+        <div class="filter-tabs">
+          <div class="filter-tab active" data-tab="jd" onclick="switchTab('jd')">机电设备</div>
+          <div class="filter-tab" data-tab="ts" onclick="switchTab('ts')">特种设备</div>
+          <div class="filter-tab" data-tab="dq" onclick="switchTab('dq')">电气设备</div>
+        </div>
+        <!-- 机电设备 Tab -->
+        <div class="tab-pane active" id="tab-jd">
+          <div class="filter-row">
+            <div class="filter-field">
+              <span class="filter-label">设备类型</span>
+              <select class="field-control-sm" id="searchTypeJd">
+                <option value="all">全部类型</option>
+                <option value="采掘设备">采掘设备</option>
+                <option value="运输设备">运输设备</option>
+                <option value="提升设备">提升设备</option>
+                <option value="装载设备">装载设备</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <span class="filter-label">设备名称</span>
+              <input class="field-control" id="searchDeviceJd" type="text" placeholder="请输入设备名称">
+            </div>
+            <div class="filter-field">
+              <span class="filter-label js-status-label">点检状态</span>
+              <select class="field-control-sm" id="searchStatusJd">
+                <option value="all">全部状态</option><option value="completed">已完成</option><option value="overdue">已逾期</option><option value="pending">待开始</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <span class="filter-label js-person-label">点检责任人</span>
+              <input class="field-control-sm js-person-input" id="searchPersonJd" type="text" placeholder="请输入点检人">
+            </div>
+            <div class="filter-field">
+              <span class="filter-label js-plan-label">计划点检时间</span>
+              <input type="date" class="field-control-sm" id="planDateStartJd"> ~
+              <input type="date" class="field-control-sm" id="planDateEndJd">
+            </div>
+            <button class="btn btn-primary" onclick="renderTable()">查询</button>
+            <button class="btn btn-default" onclick="resetFilters()">重置</button>
+          </div>
+        </div>
+        <!-- 特种设备 Tab -->
+        <div class="tab-pane" id="tab-ts">
+          <div class="filter-row">
+            <div class="filter-field">
+              <span class="filter-label">设备类型</span>
+              <select class="field-control-sm" id="searchTypeTs">
+                <option value="all">全部类型</option>
+                <option value="起重机械">起重机械</option>
+                <option value="压力容器">压力容器</option>
+                <option value="锅炉">锅炉</option>
+                <option value="电梯">电梯</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <span class="filter-label">设备名称</span>
+              <input class="field-control" id="searchDeviceTs" type="text" placeholder="请输入设备名称">
+            </div>
+            <div class="filter-field">
+              <span class="filter-label js-status-label">点检状态</span>
+              <select class="field-control-sm" id="searchStatusTs">
+                <option value="all">全部状态</option><option value="completed">已完成</option><option value="overdue">已逾期</option><option value="pending">待开始</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <span class="filter-label js-person-label">点检责任人</span>
+              <input class="field-control-sm js-person-input" id="searchPersonTs" type="text" placeholder="请输入点检人">
+            </div>
+            <div class="filter-field">
+              <span class="filter-label js-plan-label">计划点检时间</span>
+              <input type="date" class="field-control-sm" id="planDateStartTs"> ~
+              <input type="date" class="field-control-sm" id="planDateEndTs">
+            </div>
+            <button class="btn btn-primary" onclick="renderTable()">查询</button>
+            <button class="btn btn-default" onclick="resetFilters()">重置</button>
+          </div>
+        </div>
+        <!-- 电气设备 Tab -->
+        <div class="tab-pane" id="tab-dq">
+          <div class="filter-row">
+            <div class="filter-field">
+              <span class="filter-label">设备类型</span>
+              <select class="field-control-sm" id="searchTypeDq">
+                <option value="all">全部类型</option>
+                <option value="通风设备">通风设备</option>
+                <option value="排水设备">排水设备</option>
+                <option value="供电设备">供电设备</option>
+                <option value="照明设备">照明设备</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <span class="filter-label">设备名称</span>
+              <input class="field-control" id="searchDeviceDq" type="text" placeholder="请输入设备名称">
+            </div>
+            <div class="filter-field">
+              <span class="filter-label js-status-label">点检状态</span>
+              <select class="field-control-sm" id="searchStatusDq">
+                <option value="all">全部状态</option><option value="completed">已完成</option><option value="overdue">已逾期</option><option value="pending">待开始</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <span class="filter-label js-person-label">点检责任人</span>
+              <input class="field-control-sm js-person-input" id="searchPersonDq" type="text" placeholder="请输入点检人">
+            </div>
+            <div class="filter-field">
+              <span class="filter-label js-plan-label">计划点检时间</span>
+              <input type="date" class="field-control-sm" id="planDateStartDq"> ~
+              <input type="date" class="field-control-sm" id="planDateEndDq">
+            </div>
+            <button class="btn btn-primary" onclick="renderTable()">查询</button>
+            <button class="btn btn-default" onclick="resetFilters()">重置</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 列表区 -->
+      <section class="panel">
+        <div class="toolbar">
+          <div class="toolbar-left"></div>
+          <div class="toolbar-right">
+            <div id="toolbarTips">当前共 0 条记录</div>
+            <button class="btn btn-default" id="exportSelectedBtn" style="display:none;" onclick="exportSelectedRecords()">导出</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:5%;"><input type="checkbox" id="selectAllRecords" onchange="toggleSelectAllRecords(this.checked)"></th>
+                <th style="width:10%;" id="statusHead">点检状态</th>
+                <th style="width:14%;" id="schemeHead">点检方案</th>
+                <th style="width:20%;" id="deviceInfoHead">设备信息</th>
+                <th style="width:9%;" id="personHead">点检责任人</th>
+                <th style="width:15%;" id="planHead">计划点检时间</th>
+                <th style="width:16%;">实际完成时间</th>
+                <th style="width:8%;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="pageInfo">共 0 条</span>
+          <div class="pagination-right">
+            <select class="page-size" onchange="changePageSize(this.value)">
+              <option>10条/页</option><option>20条/页</option><option>50条/页</option>
+            </select>
+            <div class="pagination-pages">
+              <button class="pager-btn" id="prevBtn" onclick="prevPage()">&#8249;</button>
+              <span class="pager-num active" id="currentPageBtn">1</span>
+              <button class="pager-btn" id="nextBtn" onclick="nextPage()">&#8250;</button>
+            </div>
+            <div class="pagination-jump">
+              <span>前往</span>
+              <input class="page-jump" id="pageJump" value="1">
+              <span>页</span>
+              <button class="btn btn-default" style="height:28px;padding:0 12px;" onclick="jumpToPage()">确定</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- 新增/编辑弹窗 -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="addModalTitle">新增临时点检任务</div>
+      <button class="modal-close" onclick="closeAddModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row full">
+          <label><span class="required">*</span><span id="deviceSelectLabel"></span>选择设备</label>
+          <div id="singleDeviceSelectGroup">
+            <div class="picker-trigger">
+              <div class="picker-trigger-head">
+                <div class="picker-summary" id="deviceSummary"><span class="picker-placeholder">暂未关联设备，可先配置方案，再关联到设备或直接在此处选择设备。</span></div>
+                <button class="btn btn-default" type="button" style="height:32px;padding:0 12px;" onclick="openDevicePickerModal()">选择设备</button>
+              </div>
+              <div class="picker-tags" id="deviceTags"></div>
+            </div>
+          </div>
+          <div id="patrolDeviceSelectGroup" style="display:none;">
+            <div class="scheme-link-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <span class="scheme-placeholder" id="patrolDeviceSummary">未选择设备</span>
+                <button class="btn btn-default" type="button" style="height:32px;padding:0 12px;" onclick="openPatrolDeviceModal()">批量选择设备</button>
+              </div>
+              <div id="patrolDeviceTags" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <label><span class="required">*</span><span id="planTimeLabel">计划点检时间</span></label>
+          <input class="field-control" id="fPlanTime" type="datetime-local">
+        </div>
+        <div class="form-row" id="inspectorRow" style="display:none;">
+          <label><span class="required">*</span><span id="inspectorLabel">点检人</span></label>
+          <input class="field-control" id="fInspector" type="text" placeholder="请输入点检人姓名">
+        </div>
+        <div class="form-row full">
+          <label id="schemeLinkLabel">关联点检方案与点检人</label>
+          <div class="device-config-list" id="deviceConfigList">
+            <span class="scheme-placeholder">请先选择设备</span>
+          </div>
+        </div>
+        <div class="form-row full" id="patrolSchemeRow" style="display:none;">
+          <label><span class="required">*</span>巡检方案</label>
+          <div class="scheme-link-box">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <select class="field-control" id="fPatrolSchemeSelect" onchange="onPatrolSchemeSelectChange()">
+                <option value="">请选择巡检方案</option>
+              </select>
+              <a class="scheme-link" id="patrolSchemeLink" href="javascript:void(0)" style="display:none;" target="_blank">查看方案</a>
+            </div>
+            <div class="scheme-placeholder" id="patrolSchemeHint" style="margin-top:8px;">保存后自动带入方案检查项</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeAddModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveRecord()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 点检/保养多选设备弹窗 -->
+<div class="modal-overlay" id="devicePickerModal">
+  <div class="modal" style="width: 920px;">
+    <div class="modal-header">
+      <div class="modal-title">选择关联设备</div>
+      <button class="modal-close" onclick="closeDevicePickerModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="picker-toolbar">
+        <input class="field-control" type="text" id="devicePickerSearchInput" placeholder="请输入设备名称 / 编号 / 分类 / 区域" style="width:320px;" oninput="renderDevicePickerList()">
+        <span class="scheme-placeholder" id="devicePickCount">已选择 0 台</span>
+      </div>
+      <div class="picker-list">
+        <div class="picker-list-head">
+          <span></span>
+          <span>设备大类/类型</span>
+          <span>设备编号</span>
+          <span>设备名称</span>
+          <span>所属区域</span>
+        </div>
+        <div id="devicePickerList"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeDevicePickerModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveDevicePickerSelection()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 巡检批量选设备弹窗 -->
+<div class="modal-overlay" id="patrolDeviceModal">
+  <div class="modal" style="width: 920px;">
+    <div class="modal-header">
+      <div class="modal-title">选择巡检设备</div>
+      <button class="modal-close" onclick="closePatrolDeviceModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <input class="field-control" type="text" id="patrolDeviceSearchInput" placeholder="请输入设备名称 / 编号 / 分类" style="width:320px;" oninput="renderPatrolDevicePickerList()">
+        <span class="scheme-placeholder" id="patrolDevicePickCount">已选择 0 台</span>
+      </div>
+      <div class="table-wrap" style="border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:54px;"></th>
+              <th style="width:22%;">设备分类</th>
+              <th style="width:18%;">设备编号</th>
+              <th>设备名称</th>
+              <th style="width:22%;">归属部门</th>
+            </tr>
+          </thead>
+          <tbody id="patrolDevicePickerBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closePatrolDeviceModal()">取消</button>
+      <button class="btn btn-primary" onclick="savePatrolDeviceSelection()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 方案详情弹窗 -->
+<div class="modal-overlay" id="schemeViewModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="schemeViewTitle">方案详情</div>
+      <button class="modal-close" onclick="closeSchemeViewModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="scheme-view-grid" id="schemeViewInfo"></div>
+      <div class="form-row full">
+        <label id="schemeViewItemsTitle">检查项目</label>
+        <div class="scheme-view-items">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:70px;">序号</th>
+                <th style="width:28%;" id="schemeViewItemNameHead">检查项目</th>
+                <th id="schemeViewItemMethodHead">检查标准及方法</th>
+              </tr>
+            </thead>
+            <tbody id="schemeViewItemsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeSchemeViewModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ========== 常量与存储 ==========
+  const STORAGE_KEY = "device_check_records_v3";
+  const DEVICE_STORAGE_KEY = "device_archive_records_v2";
+  const SCHEME_STORAGE_KEY = "device_scheme_records_v2";
+  const DEVICE_SEED_KEY = "device_archive_seed_init_v1";
+  const DEVICE_MAJOR_OPTIONS = ["机电设备", "特种设备", "电气设备"];
+  const recordParam = new URLSearchParams(window.location.search).get("record");
+  const recordType = ["spot", "patrol", "maintain"].includes(recordParam) ? recordParam : "spot";
+  const RECORD_LABELS = {
+    spot: { parent: "设备点检", page: "设备点检记录", action: "点检", scheme: "点检方案", person: "点检责任人" },
+    patrol: { parent: "设备巡检", page: "设备巡检记录", action: "巡检", scheme: "巡检方案", person: "巡检责任人" },
+    maintain: { parent: "设备保养", page: "设备保养记录", action: "保养", scheme: "保养方案", person: "保养责任人" }
+  };
+  let pageSize = 10;
+  let currentPage = 1;
+  let selectedDeviceId = null;
+  let selectedSchemeId = null;
+  let selectedDeviceIds = [];
+  let tempDeviceIds = [];
+  let selectedDeviceConfigs = {};
+  let patrolSelectedDeviceIds = [];
+  let patrolTempDeviceIds = [];
+  let selectedRecordIds = [];
+
+  function getRecordLabels() {
+    return RECORD_LABELS[recordType] || RECORD_LABELS.spot;
+  }
+
+  function syncRecordPageChrome() {
+    const labels = getRecordLabels();
+    document.title = labels.page;
+    const breadcrumb = document.getElementById("breadcrumb");
+    if (breadcrumb) breadcrumb.innerHTML = `设备管理 <span>›</span> ${labels.parent} <span>›</span> ${labels.page}`;
+    ["spot", "patrol", "maintain"].forEach(function(kind) {
+      const parent = document.getElementById(`menu-${kind}-parent`);
+      const record = document.getElementById(`menu-${kind}-record`);
+      if (parent) parent.classList.toggle("active", kind === recordType);
+      if (record) record.classList.toggle("active", kind === recordType);
+    });
+    const statusHead = document.getElementById("statusHead");
+    if (statusHead) statusHead.textContent = `${labels.action}状态`;
+    const schemeHead = document.getElementById("schemeHead");
+    if (schemeHead) schemeHead.textContent = labels.scheme;
+    const deviceInfoHead = document.getElementById("deviceInfoHead");
+    if (deviceInfoHead) deviceInfoHead.textContent = recordType === "patrol" ? "巡检范围" : "设备信息";
+    const personHead = document.getElementById("personHead");
+    if (personHead) personHead.textContent = labels.person;
+    const planHead = document.getElementById("planHead");
+    if (planHead) planHead.textContent = `计划${labels.action}时间`;
+    document.querySelectorAll(".js-status-label").forEach(el => { el.textContent = `${labels.action}状态`; });
+    document.querySelectorAll(".js-person-label").forEach(el => { el.textContent = labels.person; });
+    document.querySelectorAll(".js-person-input").forEach(el => { el.placeholder = `请输入${labels.action}人`; });
+    document.querySelectorAll(".js-plan-label").forEach(el => { el.textContent = `计划${labels.action}时间`; });
+    const planTimeLabel = document.getElementById("planTimeLabel");
+    if (planTimeLabel) planTimeLabel.textContent = `计划${labels.action}时间`;
+    const inspectorLabel = document.getElementById("inspectorLabel");
+    if (inspectorLabel) inspectorLabel.textContent = `${labels.action}人`;
+    const fInspector = document.getElementById("fInspector");
+    if (fInspector) fInspector.placeholder = `请输入${labels.action}人姓名`;
+    const schemeLinkLabel = document.getElementById("schemeLinkLabel");
+    if (schemeLinkLabel) schemeLinkLabel.textContent = recordType === "patrol" ? labels.scheme : `关联${labels.scheme}与${labels.action}人`;
+  }
+
+  // ========== 时间工具 ==========
+  function getNowString() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2,"0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function fmtDateTime(dtStr) {
+    if (!dtStr) return "-";
+    if (dtStr.includes("T")) {
+      const [datePart,timePart] = dtStr.split("T");
+      return datePart + " " + (timePart || "00:00");
+    }
+    return dtStr;
+  }
+
+  function getDefaultTime() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2,"0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  // ========== 种子数据 ==========
+  function getSeedRecords() {
+    return [
+      { id: 1, deviceId: "2", schemeId: 1, schemeKind: "spot", deviceMajor: "机电设备", deviceType: "采掘设备", deviceName: "采煤台车", schemeName: "采掘设备班前点检方案", status: "completed", inspector: "张伟", planTime: "2026-04-19 08:00", actualTime: "2026-04-19T08:25", remark: "", items: [
+        { categoryName: "液压系统", name: "液压油位与渗漏", method: "检查变矩器、变速箱油位是否在标尺范围内；液压管路/接头无渗漏", result: "正常" },
+        { categoryName: "紧固与结构", name: "关键紧固件", method: "检查轮钢螺栓、螺母、护板紧固情况，无松动、无缺失", result: "正常" },
+        { categoryName: "电气与信号", name: "喇叭/照明/按钮", method: "喇叭、照明、信号及控制按钮功能正常，线束固定可靠", result: "正常" }
+      ]},
+      { id: 2, deviceId: "1", schemeId: 2, schemeKind: "spot", deviceMajor: "机电设备", deviceType: "矿用运输设备", deviceName: "矿用运输车", schemeName: "矿用运输设备日检方案", status: "completed", inspector: "李四", planTime: "2026-04-19 09:00", actualTime: "2026-04-19T09:15", remark: "", items: [
+        { categoryName: "制动系统", name: "制动响应与磨损", method: "试踩制动踏板，制动响应灵敏；检查制动片/制动鼓无异常磨损", result: "正常" },
+        { categoryName: "轮胎与行走", name: "胎压与胎面", method: "胎压在规定范围，胎面无鼓包、无明显偏磨；螺母无松动", result: "正常" },
+        { categoryName: "灯光与警示", name: "照明与警示灯", method: "前后照明、转向/制动灯、警示灯工作正常，灯罩完好", result: "正常" }
+      ]},
+      { id: 3, deviceId: "2", schemeId: 1, schemeKind: "spot", deviceMajor: "机电设备", deviceType: "采掘设备", deviceName: "采煤台车", schemeName: "采掘设备班前点检方案", status: "overdue", inspector: "王五", planTime: "2026-04-20 08:00", actualTime: "", remark: "液压系统有轻微渗漏，需关注。", items: [
+        { categoryName: "液压系统", name: "液压管路渗漏", method: "检查液压泵/阀组/油管接头处是否渗漏，油位是否偏低", result: "异常" },
+        { categoryName: "紧固与结构", name: "关键紧固件", method: "检查轮钢螺栓、护板紧固情况，无松动、无缺失", result: "正常" },
+        { categoryName: "电气与信号", name: "喇叭/照明/按钮", method: "喇叭、照明、信号及控制按钮功能正常，线束固定可靠", result: "正常" }
+      ]},
+      { id: 4, deviceId: "5", deviceMajor: "特种设备", deviceType: "起重机械", deviceName: "桥式起重机", schemeName: "起重机械月度点检方案", status: "completed", inspector: "赵六", planTime: "2026-04-19 14:00", actualTime: "2026-04-19T14:20", remark: "", items: [
+        { categoryName: "起升机构", name: "钢丝绳与吊具", method: "钢丝绳无断丝、无扭结；吊钩防脱装置完好，润滑正常", result: "正常" },
+        { categoryName: "制动与限位", name: "制动器与限位", method: "起升/行走制动有效，限位器动作可靠，急停按钮有效", result: "正常" }
+      ]},
+      { id: 5, deviceId: "10", deviceMajor: "电气设备", deviceType: "通风设备", deviceName: "主通风机", schemeName: "通风设备日点检方案", status: "pending", inspector: "王五", planTime: "2026-04-21 08:00", actualTime: "", remark: "", items: [
+        { categoryName: "运行状态", name: "运行声响与振动", method: "听诊风机运行声响是否平稳，无异响、无明显振动", result: "正常" },
+        { categoryName: "电机与轴承", name: "温升与润滑", method: "检查电机外壳及轴承座温度，润滑状态正常，无过热迹象", result: "正常" }
+      ]},
+      { id: 6, deviceId: "1", deviceMajor: "机电设备", deviceType: "矿用运输设备", deviceName: "矿用运输车", schemeName: "运输设备日常点检方案", status: "completed", inspector: "陈静", planTime: "2026-04-18 09:00", actualTime: "2026-04-18T09:10", remark: "", items: [
+        { categoryName: "制动系统", name: "制动响应与磨损", method: "制动踏板行程正常，制动力充足；制动片磨损在允许范围内", result: "正常" },
+        { categoryName: "轮胎与行走", name: "胎压与胎面", method: "胎压正常，胎面无裂纹/鼓包；轮胎螺母紧固", result: "正常" },
+        { categoryName: "灯光与警示", name: "照明与警示灯", method: "照明、警示灯、倒车蜂鸣器工作正常", result: "正常" }
+      ]},
+      { id: 7, deviceId: "3", deviceMajor: "机电设备", deviceType: "提升设备", deviceName: "主提升机", schemeName: "提升设备专项点检方案", status: "completed", inspector: "钱七", planTime: "2026-04-19 06:00", actualTime: "2026-04-19T06:20", remark: "", items: [
+        { categoryName: "钢丝绳与卷筒", name: "钢丝绳状态", method: "钢丝绳无断丝、无严重磨损；排绳整齐，张紧正常", result: "正常" },
+        { categoryName: "制动系统", name: "制动器动作", method: "制动器动作灵敏，制动力满足要求，无拖闸现象", result: "正常" }
+      ]},
+      { id: 8, deviceId: "8", deviceMajor: "电气设备", deviceType: "排水设备", deviceName: "主排水泵", schemeName: "排水设备周点检方案", status: "overdue", inspector: "孙八", planTime: "2026-04-19 16:00", actualTime: "", remark: "泵体振动偏大，需安排检修。", items: [
+        { categoryName: "泵体运行", name: "声响与振动", method: "运行声响异常，振动值偏大，疑似联轴器不同心或轴承磨损", result: "异常" },
+        { categoryName: "密封与泄漏", name: "填料函/机械密封", method: "检查填料函及机械密封处无明显渗漏，地面无积水", result: "正常" }
+      ]},
+      { id: 9, deviceId: "4", deviceMajor: "机电设备", deviceType: "装载设备", deviceName: "装载机", schemeName: "装载设备日常点检方案", status: "completed", inspector: "张伟", planTime: "2026-04-18 07:00", actualTime: "2026-04-18T07:18", remark: "", items: [
+        { categoryName: "液压系统", name: "油位/压力/渗漏", method: "液压油位正常，压力稳定；油管接头无渗漏，油温正常", result: "正常" },
+        { categoryName: "工作装置", name: "铲斗与铰接点", method: "铲斗、动臂铰接点无裂纹、无明显松旷，销轴润滑良好", result: "正常" }
+      ]},
+      { id: 10, deviceId: "12", deviceMajor: "特种设备", deviceType: "锅炉", deviceName: "蒸汽锅炉", schemeName: "锅炉安全点检方案", status: "completed", inspector: "周九", planTime: "2026-04-19 10:00", actualTime: "2026-04-19T10:22", remark: "", items: [
+        { categoryName: "安全附件", name: "水位计", method: "水位计显示清晰、灵敏；冲洗阀门启闭灵活，无堵塞", result: "正常" },
+        { categoryName: "仪表与联锁", name: "压力表", method: "压力表指示正常，表盘完好；联锁报警功能正常", result: "正常" }
+      ]},
+      { id: 11, deviceId: "6", deviceMajor: "机电设备", deviceType: "提升设备", deviceName: "副井提升机", schemeName: "提升设备专项点检方案", status: "completed", inspector: "吴十", planTime: "2026-04-20 06:00", actualTime: "2026-04-20T06:12", remark: "", items: [
+        { categoryName: "钢丝绳与卷筒", name: "钢丝绳状态", method: "钢丝绳无断丝、无扭结；绳槽洁净，排绳整齐", result: "正常" },
+        { categoryName: "润滑与温升", name: "轴承温度/油位", method: "轴承温度正常，润滑油位在标尺范围内，无乳化变质", result: "正常" }
+      ]},
+      { id: 12, deviceId: "9", schemeKind: "patrol", deviceMajor: "电气设备", deviceType: "供电设备", deviceName: "变电所主变", schemeName: "供电设备巡检方案", status: "pending", inspector: "周九", planTime: "2026-04-21 10:00", actualTime: "", remark: "", items: [
+        { categoryName: "外观与安全", name: "油位/套管/接地", method: "巡查油位是否正常，套管无裂纹放电痕迹，接地线连接可靠", result: "正常" },
+        { categoryName: "运行参数", name: "负荷/温度/电压", method: "记录电压、电流、油温等参数，关注变化趋势是否异常", result: "正常" }
+      ]},
+      { id: 13, deviceId: "7", deviceMajor: "特种设备", deviceType: "压力容器", deviceName: "储气罐组", schemeName: "压力容器季度检验方案", status: "overdue", inspector: "郑十一", planTime: "2026-04-18 15:00", actualTime: "", remark: "安全阀起跳压力偏低，已报修更换。", items: [
+        { categoryName: "安全附件", name: "安全阀", method: "校验起跳压力与回座压力，起跳压力偏低，需更换/复校", result: "异常" },
+        { categoryName: "压力监测", name: "压力表", method: "压力表表盘清晰、指针回零正常，读数与校验压力一致", result: "正常" },
+        { categoryName: "外观与腐蚀", name: "罐体外观", method: "罐体无变形、无明显腐蚀点；焊缝无裂纹，支座牢固", result: "正常" }
+      ]},
+      { id: 14, deviceId: "11", deviceMajor: "机电设备", deviceType: "运输设备", deviceName: "皮带输送机", schemeName: "运输设备日常点检方案", status: "pending", inspector: "李四", planTime: "2026-04-21 08:30", actualTime: "", remark: "", items: [
+        { categoryName: "皮带与托辊", name: "跑偏/托辊", method: "检查皮带中心线，托辊转动灵活，无卡滞、无异常响声", result: "正常" },
+        { categoryName: "滚筒与轴承", name: "轴承温升", method: "测量驱动/改向滚筒轴承温升，关注是否超限", result: "正常" }
+      ]},
+      { id: 15, deviceId: "3", deviceMajor: "机电设备", deviceType: "提升设备", deviceName: "主提升机", schemeName: "提升设备专项点检方案", status: "pending", inspector: "钱七", planTime: "2026-04-22 09:00", actualTime: "", remark: "", items: [
+        { categoryName: "钢丝绳与卷筒", name: "钢丝绳预检", method: "检查钢丝绳断丝、磨损、润滑状态及排绳情况", result: "正常" },
+        { categoryName: "制动系统", name: "制动器预检", method: "检查制动器间隙、闸瓦磨损及动作灵敏度", result: "正常" }
+      ]}
+      ,
+      { id: 16, deviceId: "1", schemeId: 4, schemeKind: "patrol", deviceMajor: "机电设备", deviceType: "矿用运输设备", deviceName: "矿用运输车", schemeName: "矿用运输设备班中巡检方案", status: "completed", inspector: "刘洋", planTime: "2026-04-18 13:00", actualTime: "2026-04-18T13:18", remark: "", items: [
+        { categoryName: "车辆状态", name: "运行与仪表", method: "巡查车辆运行声音、制动响应、仪表指示及报警提示", result: "正常" },
+        { categoryName: "作业环境", name: "路线与停车点", method: "检查运输路线、会车点、停车点安全标识及照明情况", result: "正常" }
+      ]},
+      { id: 17, deviceId: "2", schemeId: 5, schemeKind: "patrol", deviceMajor: "机电设备", deviceType: "采掘设备", deviceName: "采煤台车", schemeName: "采掘设备专项巡检方案", status: "overdue", inspector: "张伟", planTime: "2026-04-20 15:00", actualTime: "", remark: "现场未按计划完成巡检。", items: [
+        { categoryName: "液压系统", name: "管路/接头/油温", method: "发现液压管路接头处渗漏，油温偏高，需检修处理", result: "异常" },
+        { categoryName: "作业机构", name: "截割部/支护部", method: "截割部、支护部运行正常，无卡滞、无异常声响", result: "正常" }
+      ]},
+      { id: 18, deviceId: "9", schemeId: 6, schemeKind: "patrol", deviceMajor: "电气设备", deviceType: "供电设备", deviceName: "变电所主变", schemeName: "供电设备巡检方案", status: "pending", inspector: "周九", planTime: "2026-04-22 10:00", actualTime: "", remark: "", items: [
+        { categoryName: "温度与油位", name: "温度/油位/冷却", method: "巡查主变油温、绕组温度、油位及冷却风机/油泵状态", result: "正常" },
+        { categoryName: "声响与环境", name: "声响/异味/环境", method: "巡查运行声响、异味及周边环境清洁、防火措施情况", result: "正常" }
+      ]},
+      { id: 19, deviceId: "2", schemeId: 7, schemeKind: "maintain", deviceMajor: "机电设备", deviceType: "采掘设备", deviceName: "采煤台车", schemeName: "采掘设备月度保养方案", status: "completed", inspector: "王强", planTime: "2026-04-18 09:30", actualTime: "2026-04-18T10:12", remark: "", items: [
+        { categoryName: "润滑保养", name: "润滑点补脂", method: "按保养规程对各润滑点补充润滑脂并登记用量", result: "正常" },
+        { categoryName: "液压系统", name: "油品与滤芯", method: "检查液压油颜色/粘度，滤芯压差正常，无乳化变质", result: "正常" }
+      ]},
+      { id: 20, deviceId: "11", schemeId: 8, schemeKind: "maintain", deviceMajor: "机电设备", deviceType: "运输设备", deviceName: "皮带输送机", schemeName: "运输设备月度保养方案", status: "overdue", inspector: "李四", planTime: "2026-04-19 16:00", actualTime: "", remark: "计划保养未完成，需重新排期。", items: [
+        { categoryName: "轴承润滑", name: "滚筒轴承保养", method: "轴承温升偏高，润滑不足，需补脂并复测温升", result: "异常" },
+        { categoryName: "张紧与跑偏", name: "张紧装置维护", method: "张紧装置行程正常，皮带跑偏调整后稳定", result: "正常" }
+      ]},
+      { id: 21, deviceId: "8", schemeId: 9, schemeKind: "maintain", deviceMajor: "电气设备", deviceType: "排水设备", deviceName: "主排水泵", schemeName: "排水设备季度保养方案", status: "pending", inspector: "孙八", planTime: "2026-04-22 14:30", actualTime: "", remark: "", items: [
+        { categoryName: "泵体", name: "泵体/联轴器/阀门", method: "检查泵体、联轴器、进出水阀门状态，确认停机窗口与备件到位", result: "正常" },
+        { categoryName: "电机与电气", name: "接线/绝缘/接地", method: "检查电机接线端子紧固、绝缘值与接地状态，确认保护装置投切", result: "正常" }
+      ]},
+      { id: 22, deviceId: "10", schemeKind: "spot", deviceMajor: "电气设备", deviceType: "通风设备", deviceName: "主通风机", schemeName: "主通风机房点检方案", status: "completed", inspector: "王五", planTime: "2026-04-23 09:00", actualTime: "2026-04-23T09:28", remark: "", items: [
+        { categoryName: "机械本体", name: "手动盘车", method: "手动盘车 1～2 圈，转子无卡滞、无叶片碰壳摩擦异响", result: "正常" },
+        { categoryName: "机械本体", name: "螺栓与防护罩", method: "机壳、地脚螺栓、法兰连接螺栓、联轴器螺栓齐全紧固，防护罩完好固定", result: "正常" },
+        { categoryName: "机械本体", name: "叶轮与进风防护网", method: "叶轮无裂纹、变形、大面积积尘，进风防护网完好无破损、无杂物堵塞", result: "正常" },
+        { categoryName: "机械本体", name: "轴承油位与轴封", method: "轴承油位在油标 1/2～2/3 区间，油液无乳化、进水、发黑变质，轴封无渗漏油", result: "正常" },
+        { categoryName: "电气系统", name: "电源电压与开关柜指示", method: "电源电压在额定 ±5% 以内，开关柜指示灯、仪表完好", result: "正常" },
+        { categoryName: "电气系统", name: "接地与电缆端子", method: "电机外壳接地可靠（井下接地≤2Ω、地面≤4Ω），电缆无破皮、接线端子无过热变色", result: "正常" },
+        { categoryName: "电气系统", name: "电机绝缘", method: "380V 电机绝缘≥0.5MΩ、660V≥1MΩ（月度摇测）", result: "正常" },
+        { categoryName: "电气系统", name: "继电保护与漏电保护", method: "继电保护、过热、漏电保护装置投切正常", result: "正常" },
+        { categoryName: "附属与环境", name: "消防通讯与环境", method: "风机房消防器材完好、通讯畅通、环境无易燃易爆杂物，备用风机完好待命", result: "正常" }
+      ]}
+    ];
+  }
+
+  function normalizeRecordStatusTimes(records) {
+    return records.map(function(record) {
+      if (record.status === "overdue" || record.status === "pending") {
+        return { ...record, actualTime: "" };
+      }
+      return record;
+    });
+  }
+
+  // ========== 数据加载 ==========
+  function loadRecords() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const seed = getSeedRecords();
+    if (!raw) {
+      const normalizedSeed = normalizeRecordStatusTimes(seed);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedSeed));
+      return normalizedSeed;
+    }
+    try {
+      const list = JSON.parse(raw);
+      if (!Array.isArray(list)) {
+        const normalizedSeed = normalizeRecordStatusTimes(seed);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedSeed));
+        return normalizedSeed;
+      }
+      // 增量合并种子
+      const names = new Set(list.map(r => r.deviceId + "::" + r.planTime));
+      let maxId = list.reduce((m,r) => Math.max(m,Number(r.id)||0),0);
+      let changed = false;
+      seed.forEach(s => {
+        const key = s.deviceId + "::" + s.planTime;
+        if (names.has(key)) return;
+        maxId++; list.push({...s,id:maxId}); changed=true;
+      });
+      const normalizedList = normalizeRecordStatusTimes(list);
+      if (changed || JSON.stringify(normalizedList) !== JSON.stringify(list)) localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedList));
+      return normalizedList;
+    } catch(e) {
+      const normalizedSeed = normalizeRecordStatusTimes(seed);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedSeed));
+      return normalizedSeed;
+    }
+  }
+
+  function saveRecords(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function getSeedSchemes() {
+    return [
+      { id: 1, kind: "spot", name: "采掘设备班前点检方案", type: "采掘设备", relatedDeviceIds: ["1"], relatedDeviceNames: ["采煤台车"], owner: "张伟", itemList: [
+        { categoryName: "液压系统", name: "液压油位与渗漏", method: "检查变矩器、变速箱油位是否在标尺范围内；液压管路/接头无渗漏", order: 1 },
+        { categoryName: "紧固与结构", name: "关键紧固件", method: "检查轮钢螺栓、螺母、护板紧固情况，无松动、无缺失", order: 2 },
+        { categoryName: "电气与信号", name: "喇叭/照明/按钮", method: "喇叭、照明、信号及控制按钮功能正常，线束固定可靠", order: 3 }
+      ] },
+      { id: 2, kind: "spot", name: "矿用运输设备日检方案", type: "矿用运输设备", relatedDeviceIds: ["2"], relatedDeviceNames: ["矿用运输车"], owner: "陈静", itemList: [
+        { categoryName: "制动系统", name: "制动响应与磨损", method: "试踩制动踏板，制动响应灵敏；检查制动片/制动鼓无异常磨损", order: 1 },
+        { categoryName: "轮胎与行走", name: "胎压与胎面", method: "胎压在规定范围，胎面无鼓包、无明显偏磨；螺母无松动", order: 2 },
+        { categoryName: "灯光与警示", name: "照明与警示灯", method: "前后照明、转向/制动灯、警示灯工作正常，灯罩完好", order: 3 }
+      ] },
+      { id: 3, kind: "spot", name: "提升设备运行点检方案", type: "提升设备", relatedDeviceIds: ["3"], relatedDeviceNames: ["主提升机"], owner: "王强", itemList: [
+        { categoryName: "钢丝绳与卷筒", name: "钢丝绳状态", method: "钢丝绳无断丝、无严重磨损；排绳整齐，张紧正常", order: 1 },
+        { categoryName: "制动系统", name: "制动器动作", method: "制动器动作灵敏，制动力满足要求，无拖闸现象", order: 2 }
+      ] }
+    ];
+  }
+
+  function loadSchemes() {
+    const raw = localStorage.getItem(SCHEME_STORAGE_KEY);
+    if (!raw) {
+      const seed = getSeedSchemes();
+      localStorage.setItem(SCHEME_STORAGE_KEY, JSON.stringify(seed));
+      return seed;
+    }
+    try {
+      const list = JSON.parse(raw);
+      return Array.isArray(list) ? list : getSeedSchemes();
+    } catch(e) {
+      return getSeedSchemes();
+    }
+  }
+
+  function findSchemeForDevice(device, kind) {
+    if (!device) return null;
+    const schemes = loadSchemes().filter(s => s.kind === kind);
+    const deviceId = String(device.id);
+    const schemeKey = `${kind}SchemeId`;
+    return schemes.find(s => String(s.id) === String(device[schemeKey]))
+      || schemes.find(s => (s.relatedDeviceIds || []).map(String).includes(deviceId))
+      || schemes.find(s => s.type && s.type === device.type)
+      || null;
+  }
+
+  function getSchemeOptionsForDevice(device, kind) {
+    if (!device) return [];
+    const schemes = loadSchemes().filter(s => s.kind === kind);
+    const deviceId = String(device.id);
+    const typeMatched = schemes.filter(s => s.type && s.type === device.type);
+    const relatedMatched = schemes.filter(s => (s.relatedDeviceIds || []).map(String).includes(deviceId));
+    const exactMatched = schemes.filter(s => String(s.id) === String(device[`${kind}SchemeId`] || ""));
+    const merged = [...exactMatched, ...relatedMatched, ...typeMatched];
+    const seen = new Set();
+    return merged.filter(function(item) {
+      const key = String(item.id);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  function ensureDeviceConfig(deviceId) {
+    const devices = loadDevices();
+    const device = devices.find(function(item) { return String(item.id) === String(deviceId); });
+    if (!device) return null;
+    if (!selectedDeviceConfigs[String(deviceId)]) {
+      const scheme = findSchemeForDevice(device, recordType);
+      selectedDeviceConfigs[String(deviceId)] = {
+        schemeId: scheme ? String(scheme.id) : "",
+        inspector: device.manager || ""
+      };
+    }
+    return selectedDeviceConfigs[String(deviceId)];
+  }
+
+  function getSchemeById(kind, id) {
+    if (!id) return null;
+    return loadSchemes().find(function(item) {
+      return item.kind === kind && String(item.id) === String(id);
+    }) || null;
+  }
+
+  function renderSelectedDevicesSummary() {
+    const devices = loadDevices().filter(function(item) {
+      return selectedDeviceIds.map(String).includes(String(item.id));
+    });
+    const summary = document.getElementById("deviceSummary");
+    const tags = document.getElementById("deviceTags");
+    if (!devices.length) {
+      summary.innerHTML = '<span class="picker-placeholder">暂未关联设备，可先配置方案，再关联到设备或直接在此处选择设备。</span>';
+      tags.innerHTML = "";
+      return;
+    }
+    summary.innerHTML = '已选择 ' + devices.length + ' 台设备<span class="picker-count">' + devices.length + '</span>';
+    tags.innerHTML = devices.map(function(item) {
+      return '<span class="picker-tag">' + item.name + '</span>';
+    }).join("");
+  }
+
+  function renderDeviceConfigList() {
+    const wrapper = document.getElementById("deviceConfigList");
+    if (!wrapper) return;
+    const devices = loadDevices().filter(function(item) {
+      return selectedDeviceIds.map(String).includes(String(item.id));
+    });
+    if (!devices.length) {
+      wrapper.innerHTML = '<div class="scheme-link-box"><span class="scheme-placeholder">请先选择设备</span></div>';
+      return;
+    }
+    wrapper.innerHTML = devices.map(function(device) {
+      const config = ensureDeviceConfig(device.id) || { schemeId: "", inspector: device.manager || "" };
+      const schemeOptions = getSchemeOptionsForDevice(device, recordType);
+      const scheme = getSchemeById(recordType, config.schemeId) || findSchemeForDevice(device, recordType);
+      const itemCount = scheme ? ((scheme.itemList || []).length || 0) : 0;
+      return `<div class="device-config-card">
+        <div class="device-config-head">
+          <div>
+            <div class="device-badge">${device.major || "-"} / ${device.type || "-"} / ${device.name || "-"}</div>
+            <div class="device-manager">责任人：${device.manager || "-"}</div>
+          </div>
+        </div>
+        <div class="device-config-grid">
+          <div>
+            <label style="display:block;color:var(--muted);margin-bottom:8px;font-size:13px;">关联${getRecordLabels().scheme}</label>
+            <div class="scheme-link-box">
+              ${schemeOptions.length ? `
+                <div class="scheme-inline-picker">
+                  <div class="scheme-inline-main">
+                    <a class="scheme-link" href="./设备检查方案.html?scheme=${recordType}&schemeId=${scheme ? scheme.id : ""}" target="_blank">${scheme ? scheme.name : "-"}</a>
+                    <span class="scheme-placeholder">共 ${itemCount} 个检查项，保存后自动带入记录</span>
+                  </div>
+                  <div class="scheme-inline-actions">
+                    <button class="btn btn-default" type="button" style="height:32px;padding:0 12px;" onclick="toggleDeviceSchemePicker('${device.id}')">更换方案</button>
+                  </div>
+                  <div class="scheme-inline-select" id="schemePickerPanel-${device.id}" style="display:none;">
+                    <select class="field-control" onchange="onDeviceSchemeChange('${device.id}', this.value)">
+                      ${schemeOptions.map(function(item) {
+                        return `<option value="${item.id}" ${String(item.id) === String(config.schemeId || (scheme && scheme.id) || "") ? "selected" : ""}>${item.name}</option>`;
+                      }).join("")}
+                    </select>
+                  </div>
+                </div>` : `<span class="scheme-placeholder">当前设备未关联${getRecordLabels().scheme}，请先在${getRecordLabels().scheme}中关联设备</span>`}
+            </div>
+          </div>
+          <div>
+            <label style="display:block;color:var(--muted);margin-bottom:8px;font-size:13px;">${getRecordLabels().action}人</label>
+            <input class="field-control" type="text" value="${config.inspector || ""}" placeholder="请输入${getRecordLabels().action}人姓名" oninput="onDeviceInspectorChange('${device.id}', this.value)">
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function findSpotSchemeForDevice(device) {
+    return findSchemeForDevice(device, "spot");
+  }
+
+  function getSchemeViewTexts(kind) {
+    if (kind === "maintain") return { title: "保养方案详情", itemsTitle: "保养项目", itemName: "保养项目", itemMethod: "保养标准及方法" };
+    if (kind === "patrol") return { title: "巡检方案详情", itemsTitle: "检查项目", itemName: "检查项目", itemMethod: "检查标准及方法" };
+    return { title: "点检方案详情", itemsTitle: "检查项目", itemName: "检查项目", itemMethod: "检查标准及方法" };
+  }
+
+  function findSchemeForRecord(record) {
+    const kind = getSchemeKindByRecord(record);
+    const schemeName = record.schemeName || "";
+    const schemeId = record.schemeId || "";
+    const schemes = loadSchemes().filter(s => s.kind === kind);
+    return schemes.find(s => String(s.id) === String(schemeId))
+      || schemes.find(s => s.name === schemeName)
+      || null;
+  }
+
+  function openRecordSchemeModal(id) {
+    const record = loadRecords().find(r => String(r.id) === String(id));
+    if (!record) return;
+    const kind = getSchemeKindByRecord(record);
+    const texts = getSchemeViewTexts(kind);
+    const scheme = findSchemeForRecord(record) || {
+      name: record.schemeName || "-",
+      type: record.deviceType || "-",
+      relatedDeviceNames: [record.deviceName].filter(Boolean),
+      owner: record.inspector || "-",
+      updateTime: "-",
+      itemList: record.items || []
+    };
+    const items = scheme.itemList || [];
+    document.getElementById("schemeViewTitle").textContent = texts.title;
+    document.getElementById("schemeViewItemsTitle").textContent = texts.itemsTitle;
+    document.getElementById("schemeViewItemNameHead").textContent = texts.itemName;
+    document.getElementById("schemeViewItemMethodHead").textContent = texts.itemMethod;
+    document.getElementById("schemeViewInfo").innerHTML = [
+      ["方案名称", scheme.name || record.schemeName || "-"],
+      ["适用设备类型", scheme.type || record.deviceType || "-"],
+      ["关联设备", getDeviceSummaryForScheme(scheme, record)],
+      ["方案管理员", scheme.owner || "-"],
+      ["更新时间", formatDateOnly(scheme.updateTime)],
+      ["项目数量", items.length || scheme.items || 0]
+    ].map(([label, value]) => `<div class="scheme-view-item"><div class="scheme-view-label">${label}</div><div class="scheme-view-value" title="${value}">${value}</div></div>`).join("");
+    document.getElementById("schemeViewItemsBody").innerHTML = items.map(function(item, index) {
+      return `<tr>
+        <td style="text-align:center;">${index + 1}</td>
+        <td>${item.name || "-"}</td>
+        <td>${item.method || "-"}</td>
+      </tr>`;
+    }).join("") || '<tr><td colspan="3" class="empty-row">暂未配置项目</td></tr>';
+    document.getElementById("schemeViewModal").classList.add("active");
+  }
+
+  function closeSchemeViewModal() {
+    document.getElementById("schemeViewModal").classList.remove("active");
+  }
+
+  function getDeviceSummaryForScheme(scheme, record) {
+    const names = (scheme.relatedDeviceNames && scheme.relatedDeviceNames.length ? scheme.relatedDeviceNames : [record.deviceName]).filter(Boolean);
+    if (!names.length) return "-";
+    return names.join("、") + "（" + names.length + "台）";
+  }
+
+  function formatDateOnly(value) {
+    return String(value || "").slice(0, 10) || "-";
+  }
+
+  function loadDevices() {
+    const raw = localStorage.getItem(DEVICE_STORAGE_KEY);
+    if (!raw) {
+      // 初始化示例设备数据
+      initDeviceSeedData();
+      return JSON.parse(localStorage.getItem(DEVICE_STORAGE_KEY) || "[]");
+    }
+    try { const l=JSON.parse(raw); return Array.isArray(l)?l:[]; }
+    catch(e) { return []; }
+  }
+
+  // 初始化示例设备数据
+  function initDeviceSeedData() {
+    if (localStorage.getItem(DEVICE_SEED_KEY)) return;
+    const seedDevices = [
+      { id:1, major:"机电设备", type:"采掘设备", name:"采煤台车", code:"JC-001", area:"-200m中段", manager:"张伟" },
+      { id:2, major:"机电设备", type:"矿用运输设备", name:"矿用运输车", code:"YS-001", area:"主运输巷道", manager:"李四" },
+      { id:3, major:"机电设备", type:"提升设备", name:"主提升机", code:"TS-001", area:"主井口", manager:"钱七" },
+      { id:4, major:"机电设备", type:"装载设备", name:"装载机", code:"ZZ-001", area:"-150m中段", manager:"张伟" },
+      { id:5, major:"特种设备", type:"起重机械", name:"桥式起重机", code:"QZ-001", area:"维修车间", manager:"赵六" },
+      { id:6, major:"机电设备", type:"提升设备", name:"副井提升机", code:"TS-002", area:"副井口", manager:"吴十" },
+      { id:7, major:"特种设备", type:"压力容器", name:"储气罐组", code:"YL-001", area:"空压机房", manager:"郑十一" },
+      { id:8, major:"电气设备", type:"排水设备", name:"主排水泵", code:"PS-001", area:"-300m水仓", manager:"孙八" },
+      { id:9, major:"电气设备", type:"供电设备", name:"变电所主变", code:"GD-001", area:"地面变电所", manager:"周九" },
+      { id:10, major:"电气设备", type:"通风设备", name:"主通风机", code:"TF-001", area:"回风井", manager:"王五" },
+      { id:11, major:"机电设备", type:"运输设备", name:"皮带输送机", code:"SD-001", area:"主运输巷道", manager:"李四" },
+      { id:12, major:"特种设备", type:"锅炉", name:"蒸汽锅炉", code:"GL-001", area:"锅炉房", manager:"郑十一" }
+    ];
+    localStorage.setItem(DEVICE_STORAGE_KEY, JSON.stringify(seedDevices));
+    localStorage.setItem(DEVICE_SEED_KEY, "true");
+  }
+
+  let currentTab = 'jd';
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+    currentPage = 1;
+    renderTable();
+  }
+
+  // ========== 筛选与渲染 ==========
+  function getFilteredData() {
+    const allRecords = loadRecords();
+    const majorMap = { jd:'机电设备', ts:'特种设备', dq:'电气设备' };
+    const targetMajor = majorMap[currentTab] || '';
+
+    const typeEl = document.getElementById('searchType' + currentTab.charAt(0).toUpperCase() + currentTab.slice(1));
+    const devEl = document.getElementById('searchDevice' + currentTab.charAt(0).toUpperCase() + currentTab.slice(1));
+    const stEl = document.getElementById('searchStatus' + currentTab.charAt(0).toUpperCase() + currentTab.slice(1));
+    const personEl = document.getElementById('searchPerson' + currentTab.charAt(0).toUpperCase() + currentTab.slice(1));
+    const dateStartEl = document.getElementById('planDateStart' + currentTab.charAt(0).toUpperCase() + currentTab.slice(1));
+    const dateEndEl = document.getElementById('planDateEnd' + currentTab.charAt(0).toUpperCase() + currentTab.slice(1));
+
+    const typeVal = typeEl ? typeEl.value : 'all';
+    const kw = devEl ? devEl.value.trim() : '';
+    const st = stEl ? stEl.value : 'all';
+    const person = personEl ? personEl.value.trim() : '';
+    const dateStart = dateStartEl ? dateStartEl.value : '';
+    const dateEnd = dateEndEl ? dateEndEl.value : '';
+
+    return allRecords.filter(r => {
+      if (getSchemeKindByRecord(r) !== recordType) return false;
+      if (targetMajor && r.deviceMajor !== targetMajor) return false;
+      if (typeVal !== 'all' && r.deviceType !== typeVal) return false;
+      if (st !== 'all' && r.status !== st) return false;
+      if (kw && !(r.deviceName||'').includes(kw)) return false;
+      if (person && !(r.inspector||'').includes(person)) return false;
+      if (dateStart && r.planTime && r.planTime < dateStart) return false;
+      if (dateEnd && r.planTime && r.planTime > dateEnd + ' 23:59') return false;
+      return true;
+    }).sort((a, b) => {
+      // 状态排序：已逾期 > 待开始 > 已完成，同状态按计划时间从早到晚排列
+      const statusOrder = { overdue: 0, pending: 1, completed: 2 };
+      const statusDiff = (statusOrder[a.status] ?? 3) - (statusOrder[b.status] ?? 3);
+      if (statusDiff !== 0) return statusDiff;
+      // 同状态按计划时间排序（早的在前）
+      const timeA = a.planTime ? new Date(a.planTime.replace(' ', 'T')) : new Date('9999-12-31');
+      const timeB = b.planTime ? new Date(b.planTime.replace(' ', 'T')) : new Date('9999-12-31');
+      return timeA - timeB;
+    });
+  }
+
+  function getStatusTag(status) {
+    const map = { completed:'已完成', overdue:'已逾期', pending:'待开始' };
+    return `<span class="status-tag ${status}">${map[status] || status}</span>`;
+  }
+
+  function formatDeviceNameSummary(names) {
+    const list = (names || []).filter(Boolean);
+    if (!list.length) return "示例设备（1台）";
+    const text = list.join("、");
+    const maxLength = 16;
+    return (text.length > maxLength ? text.slice(0, maxLength) + "..." : text) + "（" + list.length + "台）";
+  }
+
+  function getRecordDeviceNames(record) {
+    const direct = record && Array.isArray(record.deviceNames) ? record.deviceNames : null;
+    if (direct && direct.length) return direct;
+    const scheme = findSchemeForRecord(record);
+    const fromScheme = scheme && Array.isArray(scheme.relatedDeviceNames) ? scheme.relatedDeviceNames : null;
+    if (fromScheme && fromScheme.length) return fromScheme;
+    if (record && record.deviceName) return [record.deviceName];
+    const dev = (function() {
+      const list = loadDevices();
+      return list.find(function(item) { return String(item.id) === String(record.deviceId); }) || null;
+    })();
+    if (dev && dev.name) return [dev.name];
+    return [];
+  }
+
+  function getRecordDeviceSummary(record) {
+    const labels = getRecordLabels();
+    const names = getRecordDeviceNames(record);
+    if (names.length) return formatDeviceNameSummary(names);
+    return record && record.schemeName ? `按${labels.action}方案范围` : "-";
+  }
+
+  function renderDeviceCell(record) {
+    const names = getRecordDeviceNames(record);
+    const summary = getRecordDeviceSummary(record);
+    const title = names.length ? (names.join("、") + "（" + names.length + "台）") : summary;
+    return `<div class="device-cell" title="${title}">${summary}</div>`;
+  }
+
+  function getSchemeKindByRecord(record) {
+    if (record.schemeKind) return record.schemeKind;
+    if ((record.schemeName || "").includes("巡检")) return "patrol";
+    if ((record.schemeName || "").includes("保养")) return "maintain";
+    return "spot";
+  }
+
+  function renderTable() {
+    syncRecordPageChrome();
+    const data = getFilteredData();
+    const totalPages = Math.max(1, Math.ceil(data.length / pageSize));
+    currentPage = Math.min(Math.max(currentPage,1),totalPages);
+    const start = (currentPage-1)*pageSize;
+    const pageData = data.slice(start,start+pageSize);
+
+    document.getElementById("tableBody").innerHTML = pageData.map((r,i) => {
+      const rowNo = start + i + 1;
+      return `<tr>
+        <td><input type="checkbox" class="record-checkbox" ${selectedRecordIds.includes(String(r.id)) ? "checked" : ""} onchange="toggleRecordSelection('${r.id}', this.checked)"></td>
+        <td>${getStatusTag(r.status)}</td>
+        <td><a class="scheme-link" href="javascript:void(0)" onclick="openRecordSchemeModal(${r.id})">${r.schemeName || (r.deviceType||'') + '日常' + getRecordLabels().action + '方案'}</a></td>
+        <td>${renderDeviceCell(r)}</td>
+        <td>${r.inspector || '-'}</td>
+        <td>${r.planTime || '-'}</td>
+        <td>${fmtDateTime(r.actualTime)}</td>
+        <td><a class="table-link" href="javascript:void(0)" onclick="viewDetail(${r.id})">查看</a></td>
+      </tr>`;
+    }).join('') || `<tr><td colspan="8" class="empty-row">暂无${getRecordLabels().action}记录数据</td></tr>`;
+
+    syncToolbarTips(data.length);
+    document.getElementById("pageInfo").textContent = `共 ${data.length} 条`;
+    document.getElementById("currentPageBtn").textContent = currentPage;
+    document.getElementById("pageJump").value = currentPage;
+    document.getElementById("prevBtn").disabled = currentPage <= 1;
+    document.getElementById("nextBtn").disabled = currentPage >= totalPages;
+    syncSelectAllState(pageData);
+    syncExportButtonVisibility();
+  }
+
+  function syncToolbarTips(total) {
+    const el = document.getElementById("toolbarTips");
+    if (!el) return;
+    const selectedCount = selectedRecordIds.length;
+    el.textContent = selectedCount ? (`已选中 ${selectedCount} 条记录`) : (`当前共 ${total} 条记录`);
+  }
+
+  function syncExportButtonVisibility() {
+    const btn = document.getElementById("exportSelectedBtn");
+    if (!btn) return;
+    btn.style.display = selectedRecordIds.length ? "inline-flex" : "none";
+  }
+
+  function toggleRecordSelection(id, checked) {
+    const value = String(id);
+    if (checked) {
+      if (!selectedRecordIds.includes(value)) selectedRecordIds.push(value);
+    } else {
+      selectedRecordIds = selectedRecordIds.filter(item => item !== value);
+    }
+    syncSelectAllState(getFilteredData().slice((currentPage - 1) * pageSize, currentPage * pageSize));
+    syncExportButtonVisibility();
+    syncToolbarTips(getFilteredData().length);
+  }
+
+  function toggleSelectAllRecords(checked) {
+    const pageData = getFilteredData().slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    const pageIds = pageData.map(r => String(r.id));
+    if (checked) {
+      pageIds.forEach(id => { if (!selectedRecordIds.includes(id)) selectedRecordIds.push(id); });
+    } else {
+      selectedRecordIds = selectedRecordIds.filter(id => !pageIds.includes(id));
+    }
+    renderTable();
+  }
+
+  function syncSelectAllState(pageData) {
+    const checkbox = document.getElementById("selectAllRecords");
+    if (!checkbox) return;
+    const pageIds = pageData.map(r => String(r.id));
+    const selectedCount = pageIds.filter(id => selectedRecordIds.includes(id)).length;
+    checkbox.checked = !!pageIds.length && selectedCount === pageIds.length;
+    checkbox.indeterminate = selectedCount > 0 && selectedCount < pageIds.length;
+  }
+
+  function getRecordPageName() {
+    return getRecordLabels().page;
+  }
+
+  function exportSelectedRecords() {
+    const data = getFilteredData();
+    const selected = data.filter(r => selectedRecordIds.includes(String(r.id)));
+    const rows = selected.length ? selected : data;
+    if (!rows.length) { alert("暂无可导出的记录"); return; }
+    const statusMap = { completed:'已完成', overdue:'已逾期', pending:'待开始' };
+    const headers = ["状态", "方案", "设备大类", "设备类型", "设备名称", "责任人", "计划时间", "实际完成时间"];
+    const body = rows.map(r => [
+      statusMap[r.status] || r.status || "",
+      r.schemeName || "",
+      r.deviceMajor || "",
+      r.deviceType || "",
+      r.deviceName || "",
+      r.inspector || "",
+      r.planTime || "",
+      fmtDateTime(r.actualTime)
+    ]);
+    downloadCsv(getRecordPageName() + ".csv", [headers].concat(body));
+  }
+
+  function downloadCsv(filename, rows) {
+    const csv = "\ufeff" + rows.map(row => row.map(cell => '"' + String(cell ?? "").replace(/"/g, '""') + '"').join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  function resetFilters() {
+    ['Jd','Ts','Dq'].forEach(suf => {
+      const t = document.getElementById('searchType'+suf); if(t) t.value='all';
+      const d = document.getElementById('searchDevice'+suf); if(d) d.value='';
+      const st = document.getElementById('searchStatus'+suf); if(st) st.value='all';
+      const p = document.getElementById('searchPerson'+suf); if(p) p.value='';
+      const ds = document.getElementById('planDateStart'+suf); if(ds) ds.value='';
+      const de = document.getElementById('planDateEnd'+suf); if(de) de.value='';
+    });
+    currentPage = 1;
+    renderTable();
+  }
+
+  function changePageSize(val) {
+    pageSize = parseInt(val) || 10;
+    currentPage = 1;
+    renderTable();
+  }
+
+  // ========== 分页 ==========
+  function prevPage() { currentPage=Math.max(1,currentPage-1); renderTable(); }
+  function nextPage() { currentPage+=1; renderTable(); }
+  function jumpToPage() {
+    const p = parseInt(document.getElementById("pageJump").value,10);
+    if (isNaN(p)) return;
+    currentPage = Math.max(1,p);
+    renderTable();
+  }
+
+  // ========== 查看详情 ==========
+  function viewDetail(id) {
+    const records = loadRecords();
+    const record = records.find(r => r.id === id);
+    if (!record) return;
+    localStorage.setItem("device_check_record_detail_v1", JSON.stringify({ ...record, schemeKind: getSchemeKindByRecord(record) }));
+    window.location.href = `./设备检查记录详情.html`;
+  }
+
+  // ========== 新增弹窗 ==========
+  function openAddModal() {
+    selectedDeviceId = null;
+    selectedSchemeId = null;
+    selectedDeviceIds = [];
+    tempDeviceIds = [];
+    selectedDeviceConfigs = {};
+    patrolSelectedDeviceIds = [];
+    patrolTempDeviceIds = [];
+    const labels = getRecordLabels();
+    document.getElementById("addModalTitle").textContent = recordType === "spot" ? "新增临时点检任务" : (recordType === "patrol" ? "新增临时巡检任务" : `新增${labels.action}记录`);
+    
+    if (recordType === "patrol") {
+      document.getElementById("deviceSelectLabel").textContent = "巡检范围";
+      document.getElementById("singleDeviceSelectGroup").style.display = "none";
+      document.getElementById("inspectorRow").style.display = "";
+      document.getElementById("schemeLinkLabel").style.display = "none";
+      document.getElementById("deviceConfigList").style.display = "none";
+      document.getElementById("patrolDeviceSelectGroup").style.display = "";
+      document.getElementById("patrolSchemeRow").style.display = "";
+      document.getElementById("patrolDeviceSummary").textContent = "未选择设备";
+      document.getElementById("patrolDeviceTags").innerHTML = "";
+      renderPatrolSchemeOptions();
+      syncPatrolSchemeLink();
+    } else {
+      document.getElementById("deviceSelectLabel").textContent = "选择设备";
+      document.getElementById("singleDeviceSelectGroup").style.display = "";
+      document.getElementById("inspectorRow").style.display = "none";
+      document.getElementById("schemeLinkLabel").style.display = "";
+      document.getElementById("deviceConfigList").style.display = "";
+      document.getElementById("patrolDeviceSelectGroup").style.display = "none";
+      document.getElementById("patrolSchemeRow").style.display = "none";
+      renderSelectedDevicesSummary();
+      renderDeviceConfigList();
+    }
+    
+    // 设置默认计划时间
+    document.getElementById("fPlanTime").value = getDefaultTime();
+    const inspectorInput = document.getElementById("fInspector");
+    if (inspectorInput) inspectorInput.value = "";
+    
+    document.getElementById("addModal").classList.add("active");
+  }
+
+  function closeAddModal() { document.getElementById("addModal").classList.remove("active"); }
+
+  function getPatrolSchemeOptions() {
+    return loadSchemes().filter(function(item) { return item && item.kind === "patrol"; });
+  }
+
+  function renderPatrolSchemeOptions() {
+    const select = document.getElementById("fPatrolSchemeSelect");
+    if (!select) return;
+    const schemes = getPatrolSchemeOptions();
+    select.innerHTML = '<option value="">请选择巡检方案</option>' + schemes.map(function(item) {
+      return '<option value="' + item.id + '">' + item.name + '</option>';
+    }).join("");
+    selectedSchemeId = null;
+  }
+
+  function onPatrolSchemeSelectChange() {
+    const select = document.getElementById("fPatrolSchemeSelect");
+    selectedSchemeId = select && select.value ? String(select.value) : null;
+    syncPatrolSchemeLink();
+  }
+
+  function syncPatrolSchemeLink() {
+    const link = document.getElementById("patrolSchemeLink");
+    const hint = document.getElementById("patrolSchemeHint");
+    const schemes = getPatrolSchemeOptions();
+    const scheme = selectedSchemeId ? schemes.find(function(item) { return String(item.id) === String(selectedSchemeId); }) : null;
+    if (!link) return;
+    if (!scheme) {
+      link.style.display = "none";
+      if (hint) hint.textContent = schemes.length ? "保存后自动带入方案检查项" : "暂无巡检方案，请先到巡检方案库新增";
+      return;
+    }
+    link.style.display = "";
+    link.href = "./设备检查方案.html?scheme=patrol&schemeId=" + encodeURIComponent(String(scheme.id));
+    if (hint) hint.textContent = "已选择：" + (scheme.name || "-") + "（" + ((scheme.itemList || []).length || 0) + "项）";
+  }
+
+  function openPatrolDeviceModal() {
+    patrolTempDeviceIds = patrolSelectedDeviceIds.slice();
+    document.getElementById("patrolDeviceSearchInput").value = "";
+    renderPatrolDevicePickerList();
+    document.getElementById("patrolDeviceModal").classList.add("active");
+  }
+
+  function closePatrolDeviceModal() {
+    document.getElementById("patrolDeviceModal").classList.remove("active");
+  }
+
+  function togglePatrolTempDevice(id, checked) {
+    const value = String(id);
+    const set = new Set(patrolTempDeviceIds.map(String));
+    if (checked) set.add(value);
+    else set.delete(value);
+    patrolTempDeviceIds = Array.from(set);
+    syncPatrolDevicePickCount();
+  }
+
+  function syncPatrolDevicePickCount() {
+    const el = document.getElementById("patrolDevicePickCount");
+    if (el) el.textContent = "已选择 " + patrolTempDeviceIds.length + " 台";
+  }
+
+  function renderPatrolDevicePickerList() {
+    const tbody = document.getElementById("patrolDevicePickerBody");
+    if (!tbody) return;
+    const keyword = String(document.getElementById("patrolDeviceSearchInput").value || "").trim().toLowerCase();
+    const devices = loadDevices();
+    const filtered = devices.filter(function(item) {
+      const hay = [item.major, item.type, item.code, item.name, item.dept].filter(Boolean).join(" ").toLowerCase();
+      if (!keyword) return true;
+      return hay.includes(keyword);
+    });
+    const tempSet = new Set(patrolTempDeviceIds.map(String));
+    tbody.innerHTML = filtered.map(function(item) {
+      const category = (item.major || "-") + " / " + (item.type || "-");
+      return `<tr>
+        <td style="text-align:center;"><input type="checkbox" ${tempSet.has(String(item.id)) ? "checked" : ""} onchange="togglePatrolTempDevice('${item.id}', this.checked)"></td>
+        <td style="color:var(--muted);">${category}</td>
+        <td style="color:var(--muted);">${item.code || "-"}</td>
+        <td style="font-weight:600;">${item.name || "-"}</td>
+        <td style="color:var(--muted);">${item.dept || "-"}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="5" class="empty-row">暂无设备数据</td></tr>`;
+    syncPatrolDevicePickCount();
+  }
+
+  function savePatrolDeviceSelection() {
+    patrolSelectedDeviceIds = patrolTempDeviceIds.slice();
+    const devices = loadDevices();
+    const selectedDevices = patrolSelectedDeviceIds.map(function(id) {
+      return devices.find(function(d) { return String(d.id) === String(id); }) || null;
+    }).filter(Boolean);
+    document.getElementById("patrolDeviceSummary").textContent = selectedDevices.length ? ("已选择 " + selectedDevices.length + " 台设备") : "未选择设备";
+    document.getElementById("patrolDeviceTags").innerHTML = selectedDevices.slice(0, 12).map(function(d) {
+      return '<span class="device-badge" style="background:var(--primary-soft);padding:4px 8px;border-radius:12px;">' + (d.name || "-") + '</span>';
+    }).join("") + (selectedDevices.length > 12 ? ('<span class="scheme-placeholder">等 ' + selectedDevices.length + ' 台</span>') : "");
+    closePatrolDeviceModal();
+  }
+
+  function openDevicePickerModal() {
+    tempDeviceIds = selectedDeviceIds.slice();
+    document.getElementById("devicePickerSearchInput").value = "";
+    renderDevicePickerList();
+    document.getElementById("devicePickerModal").classList.add("active");
+  }
+
+  function closeDevicePickerModal() {
+    document.getElementById("devicePickerModal").classList.remove("active");
+  }
+
+  function toggleTempDevice(id, checked) {
+    const set = new Set(tempDeviceIds.map(String));
+    if (checked) set.add(String(id));
+    else set.delete(String(id));
+    tempDeviceIds = Array.from(set);
+    const count = document.getElementById("devicePickCount");
+    if (count) count.textContent = "已选择 " + tempDeviceIds.length + " 台";
+  }
+
+  function renderDevicePickerList() {
+    const listEl = document.getElementById("devicePickerList");
+    if (!listEl) return;
+    const keyword = String(document.getElementById("devicePickerSearchInput").value || "").trim().toLowerCase();
+    const tempSet = new Set(tempDeviceIds.map(String));
+    const devices = loadDevices().filter(function(item) {
+      const hay = [item.major, item.type, item.code, item.name, item.area, item.dept].filter(Boolean).join(" ").toLowerCase();
+      return !keyword || hay.includes(keyword);
+    });
+    listEl.innerHTML = devices.map(function(item) {
+      return `<label class="picker-list-row">
+        <span style="text-align:center;"><input type="checkbox" ${tempSet.has(String(item.id)) ? "checked" : ""} onchange="toggleTempDevice('${item.id}', this.checked)"></span>
+        <span>${item.major || "-"} / ${item.type || "-"}</span>
+        <span>${item.code || "-"}</span>
+        <span style="font-weight:600;">${item.name || "-"}</span>
+        <span>${item.area || item.dept || "-"}</span>
+      </label>`;
+    }).join("") || '<div class="picker-list-row"><span></span><span>暂无设备数据</span><span>-</span><span>-</span><span>-</span></div>';
+    const count = document.getElementById("devicePickCount");
+    if (count) count.textContent = "已选择 " + tempDeviceIds.length + " 台";
+  }
+
+  function saveDevicePickerSelection() {
+    selectedDeviceIds = tempDeviceIds.slice();
+    const nextConfigs = {};
+    selectedDeviceIds.forEach(function(id) {
+      const existing = selectedDeviceConfigs[String(id)];
+      const device = loadDevices().find(function(item) { return String(item.id) === String(id); });
+      const scheme = device ? findSchemeForDevice(device, recordType) : null;
+      nextConfigs[String(id)] = existing || {
+        schemeId: scheme ? String(scheme.id) : "",
+        inspector: (device && device.manager) || ""
+      };
+    });
+    selectedDeviceConfigs = nextConfigs;
+    renderSelectedDevicesSummary();
+    renderDeviceConfigList();
+    closeDevicePickerModal();
+  }
+
+  function toggleDeviceSchemePicker(deviceId) {
+    const panel = document.getElementById("schemePickerPanel-" + deviceId);
+    if (!panel) return;
+    panel.style.display = panel.style.display === "none" ? "block" : "none";
+  }
+
+  function onDeviceSchemeChange(deviceId, schemeId) {
+    const config = ensureDeviceConfig(deviceId);
+    if (!config) return;
+    config.schemeId = schemeId || "";
+    renderDeviceConfigList();
+    const panel = document.getElementById("schemePickerPanel-" + deviceId);
+    if (panel) panel.style.display = "block";
+  }
+
+  function onDeviceInspectorChange(deviceId, value) {
+    const config = ensureDeviceConfig(deviceId);
+    if (!config) return;
+    config.inspector = value;
+  }
+
+  // ========== 保存记录 ==========
+  function saveRecord() {
+    if (recordType === "patrol") {
+      const labels = getRecordLabels();
+      const planTime = document.getElementById("fPlanTime").value;
+      const inspector = document.getElementById("fInspector").value.trim();
+      if (!patrolSelectedDeviceIds.length) { alert("请先选择巡检设备"); return; }
+      if (!selectedSchemeId) { alert("请选择巡检方案"); return; }
+      if (!planTime) { alert(`请选择计划${labels.action}时间`); return; }
+      if (!inspector) { alert(`请填写${labels.action}人`); return; }
+
+      const schemes = getPatrolSchemeOptions();
+      const scheme = schemes.find(function(item) { return String(item.id) === String(selectedSchemeId); }) || null;
+      if (!scheme) { alert("未找到巡检方案，请重新选择"); return; }
+
+      const devices = loadDevices();
+      const selectedDevices = patrolSelectedDeviceIds.map(function(id) {
+        return devices.find(function(d) { return String(d.id) === String(id); }) || null;
+      }).filter(Boolean);
+      const deviceNames = selectedDevices.map(function(d) { return d.name || ""; }).filter(Boolean);
+
+      const records = loadRecords();
+      const maxId = records.reduce((m,r)=>Math.max(m,Number(r.id)||0),0);
+
+      let displayTime = planTime;
+      if (planTime && planTime.includes("T")) displayTime = planTime.replace("T"," ");
+
+      records.unshift({
+        id: maxId + 1,
+        deviceIds: patrolSelectedDeviceIds.slice(),
+        deviceNames: deviceNames,
+        deviceId: patrolSelectedDeviceIds[0] ? String(patrolSelectedDeviceIds[0]) : "",
+        deviceMajor: "",
+        deviceType: "",
+        deviceName: "",
+        schemeId: String(scheme.id),
+        schemeKind: "patrol",
+        schemeName: scheme.name || "",
+        status: "pending",
+        inspector: inspector,
+        planTime: displayTime,
+        actualTime: "",
+        remark: "",
+        items: (scheme.itemList || []).map(function(item) {
+          return {
+            categoryKey: item.categoryKey || "",
+            categoryName: item.categoryName || item.category || "",
+            name: item.name || "",
+            method: item.method || "",
+            result: ""
+          };
+        })
+      });
+
+      saveRecords(records);
+      closeAddModal();
+      currentPage = 1;
+      renderTable();
+      return;
+    }
+    if (!selectedDeviceIds.length) { alert("请先选择设备"); return; }
+    const planTime = document.getElementById("fPlanTime").value;
+
+    const labels = getRecordLabels();
+    if (!planTime) { alert(`请选择计划${labels.action}时间`); return; }
+
+    const records = loadRecords();
+    let maxId = records.reduce((m,r)=>Math.max(m,Number(r.id)||0),0);
+
+    // 计划时间格式化
+    let displayTime = planTime;
+    if (planTime && planTime.includes("T")) {
+      displayTime = planTime.replace("T"," ");
+    }
+
+    const devices = loadDevices().filter(function(item) {
+      return selectedDeviceIds.map(String).includes(String(item.id));
+    });
+    for (const dev of devices) {
+      const config = ensureDeviceConfig(dev.id);
+      const inspector = String(config && config.inspector || "").trim();
+      if (!inspector) {
+        alert(`请填写设备【${dev.name || "-"}】的${labels.action}人`);
+        return;
+      }
+      const scheme = getSchemeById(recordType, config && config.schemeId) || findSchemeForDevice(dev, recordType);
+      maxId += 1;
+      records.unshift({
+        id: maxId,
+        deviceId: String(dev.id),
+        deviceMajor: dev.major || "",
+        deviceType: dev.type || "",
+        deviceName: dev.name || "",
+        schemeId: scheme ? scheme.id : "",
+        schemeKind: recordType,
+        schemeName: scheme ? scheme.name : (dev.type||'') + '日常' + labels.action + '方案',
+        status: 'pending',
+        inspector: inspector,
+        planTime: displayTime,
+        actualTime: "",
+        remark: "",
+        items: scheme ? (scheme.itemList || []).map(function(item) {
+          return {
+            categoryKey: item.categoryKey || "",
+            categoryName: item.categoryName || item.category || "",
+            name: item.name || "",
+            method: item.method || "",
+            result: ""
+          };
+        }) : []
+      });
+    }
+
+    saveRecords(records);
+    closeAddModal();
+    currentPage = 1;
+    renderTable();
+  }
+
+  // ========== 页面加载完成后初始化 ==========
+  window.addEventListener('DOMContentLoaded', function() {
+    // 绑定遮罩层点击关闭
+    document.getElementById("addModal").addEventListener("click",function(e){
+      if (e.target===this) closeAddModal();
+    });
+    document.getElementById("devicePickerModal").addEventListener("click",function(e){
+      if (e.target===this) closeDevicePickerModal();
+    });
+    document.getElementById("patrolDeviceModal").addEventListener("click",function(e){
+      if (e.target===this) closePatrolDeviceModal();
+    });
+    document.getElementById("schemeViewModal").addEventListener("click",function(e){
+      if (e.target===this) closeSchemeViewModal();
+    });
+    // 初始化数据
+    loadDevices();
+    renderTable();
+  });
+</script>
+</body>
+</html>
